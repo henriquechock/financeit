@@ -1,0 +1,428 @@
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { Plus, Pencil, Trash2, ArrowUpRight, ArrowDownRight, Calendar, Loader2 } from 'lucide-react';
+import { format } from 'date-fns';
+
+interface Categoria {
+  id: string;
+  nome: string;
+  tipo: string;
+}
+
+interface Lancamento {
+  id: string;
+  tipo: string;
+  valor: number;
+  data: string;
+  descricao: string | null;
+  categoria_id: string | null;
+  categorias: { nome: string } | null;
+}
+
+const MONTHS = [
+  { value: '1', label: 'Janeiro' },
+  { value: '2', label: 'Fevereiro' },
+  { value: '3', label: 'Março' },
+  { value: '4', label: 'Abril' },
+  { value: '5', label: 'Maio' },
+  { value: '6', label: 'Junho' },
+  { value: '7', label: 'Julho' },
+  { value: '8', label: 'Agosto' },
+  { value: '9', label: 'Setembro' },
+  { value: '10', label: 'Outubro' },
+  { value: '11', label: 'Novembro' },
+  { value: '12', label: 'Dezembro' },
+];
+
+const currentYear = new Date().getFullYear();
+const YEARS = Array.from({ length: 5 }, (_, i) => ({
+  value: String(currentYear - i),
+  label: String(currentYear - i),
+}));
+
+export default function Lancamentos() {
+  const { user } = useAuth();
+  const [lancamentos, setLancamentos] = useState<Lancamento[]>([]);
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
+  const [selectedMonth, setSelectedMonth] = useState(String(new Date().getMonth() + 1));
+  const [selectedYear, setSelectedYear] = useState(String(currentYear));
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingLancamento, setEditingLancamento] = useState<Lancamento | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Form state
+  const [formData, setFormData] = useState({
+    categoria_id: '',
+    valor: '',
+    data: format(new Date(), 'yyyy-MM-dd'),
+    descricao: '',
+  });
+
+  useEffect(() => {
+    if (user) {
+      fetchLancamentos();
+      fetchCategorias();
+    }
+  }, [user, selectedMonth, selectedYear]);
+
+  const fetchLancamentos = async () => {
+    setLoading(true);
+    const startDate = new Date(parseInt(selectedYear), parseInt(selectedMonth) - 1, 1);
+    const endDate = new Date(parseInt(selectedYear), parseInt(selectedMonth), 0);
+
+    const { data, error } = await supabase
+      .from('lancamentos')
+      .select('*, categorias(nome)')
+      .eq('usuario_id', user?.id)
+      .gte('data', startDate.toISOString().split('T')[0])
+      .lte('data', endDate.toISOString().split('T')[0])
+      .order('data', { ascending: false });
+
+    if (!error && data) {
+      setLancamentos(data as Lancamento[]);
+    }
+    setLoading(false);
+  };
+
+  const fetchCategorias = async () => {
+    const { data, error } = await supabase
+      .from('categorias')
+      .select('*')
+      .eq('usuario_id', user?.id)
+      .order('nome');
+
+    if (!error && data) {
+      setCategorias(data);
+    }
+  };
+
+  const getSelectedCategoria = () => {
+    return categorias.find((c) => c.id === formData.categoria_id);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!formData.categoria_id) {
+      toast.error('Selecione uma categoria');
+      return;
+    }
+
+    if (!formData.valor || parseFloat(formData.valor) <= 0) {
+      toast.error('Informe um valor válido');
+      return;
+    }
+
+    setSubmitting(true);
+    const categoria = getSelectedCategoria();
+
+    const lancamentoData = {
+      usuario_id: user?.id,
+      categoria_id: formData.categoria_id,
+      tipo: categoria?.tipo || 'despesa',
+      valor: parseFloat(formData.valor),
+      data: formData.data,
+      descricao: formData.descricao || null,
+    };
+
+    if (editingLancamento) {
+      const { error } = await supabase
+        .from('lancamentos')
+        .update(lancamentoData)
+        .eq('id', editingLancamento.id);
+
+      if (error) {
+        toast.error('Erro ao atualizar lançamento');
+      } else {
+        toast.success('Lançamento atualizado!');
+        setDialogOpen(false);
+        fetchLancamentos();
+      }
+    } else {
+      const { error } = await supabase
+        .from('lancamentos')
+        .insert(lancamentoData);
+
+      if (error) {
+        toast.error('Erro ao criar lançamento');
+      } else {
+        toast.success('Lançamento criado!');
+        setDialogOpen(false);
+        fetchLancamentos();
+      }
+    }
+
+    setSubmitting(false);
+    resetForm();
+  };
+
+  const handleEdit = (lancamento: Lancamento) => {
+    setEditingLancamento(lancamento);
+    setFormData({
+      categoria_id: lancamento.categoria_id || '',
+      valor: String(lancamento.valor),
+      data: lancamento.data,
+      descricao: lancamento.descricao || '',
+    });
+    setDialogOpen(true);
+  };
+
+  const handleDelete = async (id: string) => {
+    const { error } = await supabase.from('lancamentos').delete().eq('id', id);
+
+    if (error) {
+      toast.error('Erro ao excluir lançamento');
+    } else {
+      toast.success('Lançamento excluído!');
+      fetchLancamentos();
+    }
+  };
+
+  const resetForm = () => {
+    setFormData({
+      categoria_id: '',
+      valor: '',
+      data: format(new Date(), 'yyyy-MM-dd'),
+      descricao: '',
+    });
+    setEditingLancamento(null);
+  };
+
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+    }).format(value);
+  };
+
+  return (
+    <AppLayout>
+      <div className="space-y-8">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="font-display text-3xl font-bold text-foreground">Lançamentos</h1>
+            <p className="text-muted-foreground mt-1">
+              Gerencie suas receitas e despesas
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+              <SelectTrigger className="w-36 bg-card">
+                <Calendar className="mr-2 h-4 w-4" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-popover">
+                {MONTHS.map((month) => (
+                  <SelectItem key={month.value} value={month.value}>
+                    {month.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={selectedYear} onValueChange={setSelectedYear}>
+              <SelectTrigger className="w-28 bg-card">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-popover">
+                {YEARS.map((year) => (
+                  <SelectItem key={year.value} value={year.value}>
+                    {year.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetForm(); }}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Novo
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="bg-card">
+                <DialogHeader>
+                  <DialogTitle className="font-display">
+                    {editingLancamento ? 'Editar Lançamento' : 'Novo Lançamento'}
+                  </DialogTitle>
+                </DialogHeader>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>Categoria</Label>
+                    <Select 
+                      value={formData.categoria_id} 
+                      onValueChange={(value) => setFormData({ ...formData, categoria_id: value })}
+                    >
+                      <SelectTrigger className="bg-background">
+                        <SelectValue placeholder="Selecione uma categoria" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-popover">
+                        {categorias.map((cat) => (
+                          <SelectItem key={cat.id} value={cat.id}>
+                            <span className={cat.tipo === 'receita' ? 'text-income' : 'text-expense'}>
+                              {cat.nome} ({cat.tipo})
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {categorias.length === 0 && (
+                      <p className="text-sm text-muted-foreground">
+                        Nenhuma categoria cadastrada. Crie uma primeiro.
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Valor</Label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      placeholder="0,00"
+                      value={formData.valor}
+                      onChange={(e) => setFormData({ ...formData, valor: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Data</Label>
+                    <Input
+                      type="date"
+                      value={formData.data}
+                      onChange={(e) => setFormData({ ...formData, data: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Descrição (opcional)</Label>
+                    <Textarea
+                      placeholder="Adicione uma descrição..."
+                      value={formData.descricao}
+                      onChange={(e) => setFormData({ ...formData, descricao: e.target.value })}
+                      rows={3}
+                    />
+                  </div>
+                  <DialogFooter>
+                    <Button type="submit" disabled={submitting || categorias.length === 0}>
+                      {submitting ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Salvando...
+                        </>
+                      ) : editingLancamento ? (
+                        'Atualizar'
+                      ) : (
+                        'Criar'
+                      )}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </div>
+
+        {/* Lancamentos List */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-display">
+              {MONTHS.find((m) => m.value === selectedMonth)?.label} de {selectedYear}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="flex h-32 items-center justify-center">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : lancamentos.length > 0 ? (
+              <div className="space-y-3">
+                {lancamentos.map((lancamento) => (
+                  <div
+                    key={lancamento.id}
+                    className="flex items-center justify-between p-4 rounded-lg bg-muted/50 hover:bg-muted transition-colors"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className={`flex h-10 w-10 items-center justify-center rounded-full ${
+                        lancamento.tipo === 'receita' ? 'bg-income/10' : 'bg-expense/10'
+                      }`}>
+                        {lancamento.tipo === 'receita' ? (
+                          <ArrowUpRight className="h-5 w-5 text-income" />
+                        ) : (
+                          <ArrowDownRight className="h-5 w-5 text-expense" />
+                        )}
+                      </div>
+                      <div>
+                        <p className="font-medium text-foreground">
+                          {lancamento.categorias?.nome || 'Sem categoria'}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {lancamento.descricao || format(new Date(lancamento.data), 'dd/MM/yyyy')}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <div className="text-right">
+                        <p className={`font-semibold ${
+                          lancamento.tipo === 'receita' ? 'text-income' : 'text-expense'
+                        }`}>
+                          {lancamento.tipo === 'receita' ? '+' : '-'} {formatCurrency(Number(lancamento.valor))}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {format(new Date(lancamento.data), 'dd/MM/yyyy')}
+                        </p>
+                      </div>
+                      <div className="flex gap-1">
+                        <Button variant="ghost" size="icon" onClick={() => handleEdit(lancamento)}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <Trash2 className="h-4 w-4 text-expense" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent className="bg-card">
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Excluir lançamento?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Esta ação não pode ser desfeita.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => handleDelete(lancamento.id)}
+                                className="bg-expense hover:bg-expense/90"
+                              >
+                                Excluir
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex h-32 items-center justify-center text-muted-foreground">
+                Nenhum lançamento encontrado para este período
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </AppLayout>
+  );
+}

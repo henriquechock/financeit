@@ -1,0 +1,400 @@
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { 
+  Plus, 
+  Pencil, 
+  Trash2, 
+  UserCheck, 
+  UserX, 
+  Eye, 
+  Loader2, 
+  Mail, 
+  Calendar,
+  Receipt
+} from 'lucide-react';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { useNavigate } from 'react-router-dom';
+
+interface UserProfile {
+  id: string;
+  nome: string;
+  email: string;
+  tipo: 'admin' | 'user';
+  status: string;
+  criado_em: string;
+  lancamentos_count?: number;
+  ultimo_acesso?: string;
+}
+
+export default function AdminUsuarios() {
+  const { profile: currentProfile } = useAuth();
+  const navigate = useNavigate();
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Form state
+  const [formData, setFormData] = useState({
+    nome: '',
+    email: '',
+    tipo: 'user' as 'admin' | 'user',
+    status: 'ativo',
+  });
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const fetchUsers = async () => {
+    setLoading(true);
+
+    // Fetch all users
+    const { data: profiles, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .order('criado_em', { ascending: false });
+
+    if (error) {
+      toast.error('Erro ao carregar usuários');
+      setLoading(false);
+      return;
+    }
+
+    // Fetch lancamentos count per user
+    const { data: lancamentos } = await supabase
+      .from('lancamentos')
+      .select('usuario_id');
+
+    // Fetch last access per user
+    const { data: logs } = await supabase
+      .from('log_acesso')
+      .select('usuario_id, data_hora')
+      .order('data_hora', { ascending: false });
+
+    // Map counts and last access
+    const lancamentosCount: Record<string, number> = {};
+    lancamentos?.forEach((l) => {
+      lancamentosCount[l.usuario_id] = (lancamentosCount[l.usuario_id] || 0) + 1;
+    });
+
+    const lastAccess: Record<string, string> = {};
+    logs?.forEach((log) => {
+      if (!lastAccess[log.usuario_id]) {
+        lastAccess[log.usuario_id] = log.data_hora;
+      }
+    });
+
+    const enrichedUsers = profiles?.map((user) => ({
+      ...user,
+      lancamentos_count: lancamentosCount[user.id] || 0,
+      ultimo_acesso: lastAccess[user.id],
+    })) || [];
+
+    setUsers(enrichedUsers as UserProfile[]);
+    setLoading(false);
+  };
+
+  const handleEdit = (user: UserProfile) => {
+    setEditingUser(user);
+    setFormData({
+      nome: user.nome,
+      email: user.email,
+      tipo: user.tipo,
+      status: user.status,
+    });
+    setDialogOpen(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!editingUser) return;
+
+    setSubmitting(true);
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({
+        nome: formData.nome,
+        tipo: formData.tipo,
+        status: formData.status,
+      })
+      .eq('id', editingUser.id);
+
+    if (error) {
+      toast.error('Erro ao atualizar usuário');
+    } else {
+      toast.success('Usuário atualizado!');
+      setDialogOpen(false);
+      fetchUsers();
+    }
+
+    setSubmitting(false);
+    resetForm();
+  };
+
+  const toggleStatus = async (user: UserProfile) => {
+    const newStatus = user.status === 'ativo' ? 'bloqueado' : 'ativo';
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({ status: newStatus })
+      .eq('id', user.id);
+
+    if (error) {
+      toast.error('Erro ao atualizar status');
+    } else {
+      toast.success(`Usuário ${newStatus === 'ativo' ? 'ativado' : 'bloqueado'}!`);
+      fetchUsers();
+    }
+  };
+
+  const handleDelete = async (userId: string) => {
+    // Note: In production, you'd need a server-side function to delete auth.users
+    // For now, we just update the profile status
+    const { error } = await supabase
+      .from('profiles')
+      .update({ status: 'bloqueado' })
+      .eq('id', userId);
+
+    if (error) {
+      toast.error('Erro ao desativar usuário');
+    } else {
+      toast.success('Usuário desativado!');
+      fetchUsers();
+    }
+  };
+
+  const resetForm = () => {
+    setFormData({
+      nome: '',
+      email: '',
+      tipo: 'user',
+      status: 'ativo',
+    });
+    setEditingUser(null);
+  };
+
+  return (
+    <AppLayout requireAdmin>
+      <div className="space-y-8">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="font-display text-3xl font-bold text-foreground">Gerenciar Usuários</h1>
+            <p className="text-muted-foreground mt-1">
+              Visualize e gerencie todos os usuários do sistema
+            </p>
+          </div>
+        </div>
+
+        {/* Users List */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-display">Usuários ({users.length})</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="flex h-32 items-center justify-center">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : users.length > 0 ? (
+              <div className="space-y-4">
+                {users.map((user) => (
+                  <div
+                    key={user.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-lg bg-muted/50 hover:bg-muted transition-colors gap-4"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className={`flex h-12 w-12 items-center justify-center rounded-full font-semibold ${
+                        user.status === 'ativo' 
+                          ? 'bg-income/10 text-income' 
+                          : 'bg-expense/10 text-expense'
+                      }`}>
+                        {user.nome.charAt(0).toUpperCase()}
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium text-foreground">{user.nome}</p>
+                          <Badge variant={user.tipo === 'admin' ? 'default' : 'secondary'}>
+                            {user.tipo}
+                          </Badge>
+                          <Badge variant={user.status === 'ativo' ? 'outline' : 'destructive'}>
+                            {user.status}
+                          </Badge>
+                        </div>
+                        <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
+                          <span className="flex items-center gap-1">
+                            <Mail className="h-3 w-3" />
+                            {user.email}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Receipt className="h-3 w-3" />
+                            {user.lancamentos_count} lançamentos
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1">
+                          <span className="flex items-center gap-1">
+                            <Calendar className="h-3 w-3" />
+                            Criado em {format(new Date(user.criado_em), "dd/MM/yyyy", { locale: ptBR })}
+                          </span>
+                          {user.ultimo_acesso && (
+                            <span>
+                              Último acesso: {format(new Date(user.ultimo_acesso), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 ml-auto">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => toggleStatus(user)}
+                        disabled={user.id === currentProfile?.id}
+                      >
+                        {user.status === 'ativo' ? (
+                          <>
+                            <UserX className="mr-1 h-4 w-4" />
+                            Bloquear
+                          </>
+                        ) : (
+                          <>
+                            <UserCheck className="mr-1 h-4 w-4" />
+                            Ativar
+                          </>
+                        )}
+                      </Button>
+                      <Dialog open={dialogOpen && editingUser?.id === user.id} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetForm(); }}>
+                        <DialogTrigger asChild>
+                          <Button variant="outline" size="sm" onClick={() => handleEdit(user)}>
+                            <Pencil className="mr-1 h-4 w-4" />
+                            Editar
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent className="bg-card">
+                          <DialogHeader>
+                            <DialogTitle className="font-display">Editar Usuário</DialogTitle>
+                          </DialogHeader>
+                          <form onSubmit={handleSubmit} className="space-y-4">
+                            <div className="space-y-2">
+                              <Label>Nome</Label>
+                              <Input
+                                value={formData.nome}
+                                onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+                                required
+                              />
+                            </div>
+                            <div className="space-y-2">
+                              <Label>Email</Label>
+                              <Input value={formData.email} disabled className="bg-muted" />
+                              <p className="text-xs text-muted-foreground">
+                                O email não pode ser alterado
+                              </p>
+                            </div>
+                            <div className="space-y-2">
+                              <Label>Tipo</Label>
+                              <Select 
+                                value={formData.tipo} 
+                                onValueChange={(value: 'admin' | 'user') => setFormData({ ...formData, tipo: value })}
+                                disabled={editingUser?.id === currentProfile?.id}
+                              >
+                                <SelectTrigger className="bg-background">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent className="bg-popover">
+                                  <SelectItem value="user">Usuário</SelectItem>
+                                  <SelectItem value="admin">Administrador</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="space-y-2">
+                              <Label>Status</Label>
+                              <Select 
+                                value={formData.status} 
+                                onValueChange={(value) => setFormData({ ...formData, status: value })}
+                                disabled={editingUser?.id === currentProfile?.id}
+                              >
+                                <SelectTrigger className="bg-background">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent className="bg-popover">
+                                  <SelectItem value="ativo">Ativo</SelectItem>
+                                  <SelectItem value="bloqueado">Bloqueado</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <DialogFooter>
+                              <Button type="submit" disabled={submitting}>
+                                {submitting ? (
+                                  <>
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    Salvando...
+                                  </>
+                                ) : (
+                                  'Salvar'
+                                )}
+                              </Button>
+                            </DialogFooter>
+                          </form>
+                        </DialogContent>
+                      </Dialog>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="text-expense"
+                            disabled={user.id === currentProfile?.id}
+                          >
+                            <Trash2 className="mr-1 h-4 w-4" />
+                            Excluir
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent className="bg-card">
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Excluir usuário?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Esta ação irá desativar o usuário. Os dados serão mantidos para histórico.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => handleDelete(user.id)}
+                              className="bg-expense hover:bg-expense/90"
+                            >
+                              Excluir
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex h-32 items-center justify-center text-muted-foreground">
+                Nenhum usuário encontrado
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </AppLayout>
+  );
+}
