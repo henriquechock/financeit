@@ -1,8 +1,11 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { AppSidebar } from './AppSidebar';
+import { MobileHeader } from './MobileHeader';
+import { MobileSidebar } from './MobileSidebar';
 import { Loader2 } from 'lucide-react';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -11,6 +14,8 @@ interface AppLayoutProps {
 
 export function AppLayout({ children, requireAdmin = false }: AppLayoutProps) {
   const { user, profile, loading, isAdmin } = useAuth();
+  const isMobile = useIsMobile();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   if (loading) {
     return (
@@ -30,10 +35,22 @@ export function AppLayout({ children, requireAdmin = false }: AppLayoutProps) {
 
   return (
     <div className="min-h-screen bg-background">
-      <AppSidebar />
-      <main className="ml-64 min-h-screen p-8">
-        {children}
-      </main>
+      {isMobile ? (
+        <>
+          <MobileHeader onMenuClick={() => setSidebarOpen(true)} />
+          <MobileSidebar open={sidebarOpen} onOpenChange={setSidebarOpen} />
+          <main className="pt-14 min-h-screen p-4">
+            {children}
+          </main>
+        </>
+      ) : (
+        <>
+          <AppSidebar />
+          <main className="ml-64 min-h-screen p-8">
+            {children}
+          </main>
+        </>
+      )}
     </div>
   );
 }

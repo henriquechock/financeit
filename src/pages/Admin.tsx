@@ -126,7 +126,7 @@ export default function Admin() {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
           <Card className="stat-card animate-slide-up">
             <CardContent className="p-4">
               <div className="flex items-center gap-4">
