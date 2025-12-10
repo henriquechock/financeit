@@ -129,10 +129,10 @@ const Landing = () => {
   ];
 
   const painPoints = [
-    "Cansado de chegar no fim do mês sem saber para onde foi seu dinheiro?",
-    "Suas planilhas são confusas e você desiste de usar?",
-    "Já tentou outros apps, mas eram complicados demais?",
-    "Sente que está sempre no vermelho, mesmo ganhando bem?"
+    { emoji: "😩", text: "Cansado de chegar no fim do mês sem saber para onde foi seu dinheiro?" },
+    { emoji: "📊", text: "Suas planilhas são confusas e você desiste de usar?" },
+    { emoji: "😤", text: "Já tentou outros apps, mas eram complicados demais?" },
+    { emoji: "💸", text: "Sente que está sempre no vermelho, mesmo ganhando bem?" }
   ];
 
   const included = [
@@ -230,16 +230,16 @@ const Landing = () => {
             </h2>
           </div>
           
-          <div className="space-y-4">
+          <div className="grid md:grid-cols-2 gap-4">
             {painPoints.map((point, index) => (
               <div 
                 key={index}
-                className="flex items-start gap-4 p-6 bg-financial-expense/5 border border-financial-expense/20 rounded-xl"
+                className="flex items-center gap-4 p-5 bg-card border border-border rounded-xl hover:border-financial-expense/40 hover:shadow-md transition-all"
               >
-                <div className="w-8 h-8 rounded-full bg-financial-expense/20 flex items-center justify-center flex-shrink-0">
-                  <span className="text-financial-expense font-bold">?</span>
+                <div className="w-12 h-12 rounded-xl bg-financial-expense/10 flex items-center justify-center flex-shrink-0">
+                  <span className="text-2xl">{point.emoji}</span>
                 </div>
-                <p className="text-lg text-foreground">{point}</p>
+                <p className="text-foreground font-medium">{point.text}</p>
               </div>
             ))}
           </div>
