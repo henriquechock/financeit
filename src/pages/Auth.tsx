@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
-import { Wallet, Loader2, Mail, Lock, User } from 'lucide-react';
+import { Wallet, Loader2, Mail, Lock, User, Phone } from 'lucide-react';
 import { z } from 'zod';
 
 const loginSchema = z.object({
@@ -18,6 +18,7 @@ const loginSchema = z.object({
 const signupSchema = z.object({
   nome: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres').max(100, 'Nome muito longo'),
   email: z.string().email('Email inválido'),
+  telefone: z.string().optional(),
   password: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres'),
 });
 
@@ -34,6 +35,7 @@ export default function Auth() {
   // Signup form state
   const [signupNome, setSignupNome] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
+  const [signupTelefone, setSignupTelefone] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
 
   if (user) {
@@ -73,7 +75,8 @@ export default function Auth() {
     
     const validation = signupSchema.safeParse({ 
       nome: signupNome, 
-      email: signupEmail, 
+      email: signupEmail,
+      telefone: signupTelefone,
       password: signupPassword 
     });
     if (!validation.success) {
@@ -82,7 +85,7 @@ export default function Auth() {
     }
 
     setIsLoading(true);
-    const { error } = await signUp(signupEmail, signupPassword, signupNome);
+    const { error } = await signUp(signupEmail, signupPassword, signupNome, signupTelefone || undefined);
     setIsLoading(false);
 
     if (error) {
@@ -183,6 +186,20 @@ export default function Auth() {
                         value={signupNome}
                         onChange={(e) => setSignupNome(e.target.value)}
                         required
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-telefone">Telefone</Label>
+                    <div className="relative">
+                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        id="signup-telefone"
+                        type="tel"
+                        placeholder="(00) 00000-0000"
+                        className="pl-10"
+                        value={signupTelefone}
+                        onChange={(e) => setSignupTelefone(e.target.value)}
                       />
                     </div>
                   </div>
