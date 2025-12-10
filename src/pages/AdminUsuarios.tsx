@@ -23,7 +23,9 @@ import {
   Calendar,
   Receipt,
   RefreshCw,
-  AlertCircle
+  AlertCircle,
+  Phone,
+  Search
 } from 'lucide-react';
 import { format, differenceInDays, isPast, addDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -33,6 +35,7 @@ interface UserProfile {
   id: string;
   nome: string;
   email: string;
+  telefone?: string;
   tipo: 'admin' | 'user';
   status: string;
   criado_em: string;
@@ -64,6 +67,7 @@ export default function AdminUsuarios() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
 
   // Form state
   const [formData, setFormData] = useState({
@@ -224,6 +228,15 @@ export default function AdminUsuarios() {
     setEditingUser(null);
   };
 
+  const filteredUsers = users.filter((user) => {
+    const term = searchTerm.toLowerCase();
+    return (
+      user.nome.toLowerCase().includes(term) ||
+      user.email.toLowerCase().includes(term) ||
+      (user.telefone && user.telefone.toLowerCase().includes(term))
+    );
+  });
+
   return (
     <AppLayout requireAdmin>
       <div className="space-y-8">
@@ -239,8 +252,17 @@ export default function AdminUsuarios() {
 
         {/* Users List */}
         <Card>
-          <CardHeader>
-            <CardTitle className="font-display">Usuários ({users.length})</CardTitle>
+          <CardHeader className="space-y-4">
+            <CardTitle className="font-display">Usuários ({filteredUsers.length})</CardTitle>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Pesquisar por nome, email ou telefone..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10"
+              />
+            </div>
           </CardHeader>
           <CardContent>
             {loading ? (
@@ -249,7 +271,7 @@ export default function AdminUsuarios() {
               </div>
             ) : users.length > 0 ? (
               <div className="space-y-4">
-                {users.map((user) => {
+                {filteredUsers.map((user) => {
                   const expirationStatus = getExpirationStatus(user.data_vencimento);
                   const isExpired = expirationStatus.status === 'expired';
                   const isExpiring = expirationStatus.status === 'expiring';
@@ -296,6 +318,12 @@ export default function AdminUsuarios() {
                             <Mail className="h-3 w-3" />
                             {user.email}
                           </span>
+                          {user.telefone && (
+                            <span className="flex items-center gap-1">
+                              <Phone className="h-3 w-3" />
+                              {user.telefone}
+                            </span>
+                          )}
                           <span className="flex items-center gap-1">
                             <Receipt className="h-3 w-3" />
                             {user.lancamentos_count} lançamentos
