@@ -21,9 +21,11 @@ import {
   Loader2, 
   Mail, 
   Calendar,
-  Receipt
+  Receipt,
+  RefreshCw,
+  AlertCircle
 } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, differenceInDays, isPast, addDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useNavigate } from 'react-router-dom';
 
@@ -34,9 +36,25 @@ interface UserProfile {
   tipo: 'admin' | 'user';
   status: string;
   criado_em: string;
+  data_vencimento?: string;
   lancamentos_count?: number;
   ultimo_acesso?: string;
 }
+
+const getExpirationStatus = (dataVencimento: string | undefined) => {
+  if (!dataVencimento) return { status: 'unknown', label: 'Sem data', daysLeft: 0 };
+  
+  const vencimento = new Date(dataVencimento);
+  const hoje = new Date();
+  const daysLeft = differenceInDays(vencimento, hoje);
+  
+  if (isPast(vencimento)) {
+    return { status: 'expired', label: 'VENCIDO', daysLeft };
+  } else if (daysLeft <= 7) {
+    return { status: 'expiring', label: `Vence em ${daysLeft} dias`, daysLeft };
+  }
+  return { status: 'active', label: `Vence em ${daysLeft} dias`, daysLeft };
+};
 
 export default function AdminUsuarios() {
   const { profile: currentProfile } = useAuth();
@@ -178,6 +196,21 @@ export default function AdminUsuarios() {
     }
   };
 
+  const handleRenovar = async (userId: string) => {
+    const { error } = await supabase.rpc('admin_update_profile', {
+      target_user_id: userId,
+      renovar_acesso: true,
+    });
+
+    if (error) {
+      console.error('Error renewing access:', error);
+      toast.error('Erro ao renovar acesso');
+    } else {
+      toast.success('Acesso renovado por mais 30 dias!');
+      fetchUsers();
+    }
+  };
+
   const resetForm = () => {
     setFormData({
       nome: '',
@@ -213,10 +246,19 @@ export default function AdminUsuarios() {
               </div>
             ) : users.length > 0 ? (
               <div className="space-y-4">
-                {users.map((user) => (
+                {users.map((user) => {
+                  const expirationStatus = getExpirationStatus(user.data_vencimento);
+                  const isExpired = expirationStatus.status === 'expired';
+                  const isExpiring = expirationStatus.status === 'expiring';
+                  
+                  return (
                   <div
                     key={user.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-lg bg-muted/50 hover:bg-muted transition-colors gap-4"
+                    className={`flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-lg transition-colors gap-4 ${
+                      isExpired 
+                        ? 'bg-expense/10 border border-expense/30' 
+                        : 'bg-muted/50 hover:bg-muted'
+                    }`}
                   >
                     <div className="flex items-center gap-4">
                       <div className={`flex h-12 w-12 items-center justify-center rounded-full font-semibold ${
@@ -227,7 +269,7 @@ export default function AdminUsuarios() {
                         {user.nome.charAt(0).toUpperCase()}
                       </div>
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <p className="font-medium text-foreground">{user.nome}</p>
                           <Badge variant={user.tipo === 'admin' ? 'default' : 'secondary'}>
                             {user.tipo}
@@ -235,8 +277,18 @@ export default function AdminUsuarios() {
                           <Badge variant={user.status === 'ativo' ? 'outline' : 'destructive'}>
                             {user.status}
                           </Badge>
+                          {isExpired ? (
+                            <Badge variant="destructive" className="animate-pulse">
+                              <AlertCircle className="mr-1 h-3 w-3" />
+                              VENCIDO
+                            </Badge>
+                          ) : isExpiring ? (
+                            <Badge className="bg-yellow-500/20 text-yellow-600 border-yellow-500/30">
+                              {expirationStatus.label}
+                            </Badge>
+                          ) : null}
                         </div>
-                        <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
+                        <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground mt-1">
                           <span className="flex items-center gap-1">
                             <Mail className="h-3 w-3" />
                             {user.email}
@@ -246,11 +298,16 @@ export default function AdminUsuarios() {
                             {user.lancamentos_count} lançamentos
                           </span>
                         </div>
-                        <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1">
+                        <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground mt-1">
                           <span className="flex items-center gap-1">
                             <Calendar className="h-3 w-3" />
-                            Criado em {format(new Date(user.criado_em), "dd/MM/yyyy", { locale: ptBR })}
+                            Criado: {format(new Date(user.criado_em), "dd/MM/yyyy", { locale: ptBR })}
                           </span>
+                          {user.data_vencimento && (
+                            <span className={`flex items-center gap-1 ${isExpired ? 'text-expense font-medium' : ''}`}>
+                              ⏰ Vence: {format(new Date(user.data_vencimento), "dd/MM/yyyy", { locale: ptBR })}
+                            </span>
+                          )}
                           {user.ultimo_acesso && (
                             <span>
                               Último acesso: {format(new Date(user.ultimo_acesso), "dd/MM/yyyy HH:mm", { locale: ptBR })}
@@ -259,7 +316,16 @@ export default function AdminUsuarios() {
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 ml-auto">
+                    <div className="flex flex-wrap items-center gap-2 ml-auto">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleRenovar(user.id)}
+                        className="text-income border-income/30 hover:bg-income/10"
+                      >
+                        <RefreshCw className="mr-1 h-4 w-4" />
+                        Renovar
+                      </Button>
                       <Button
                         variant="outline"
                         size="sm"
@@ -384,7 +450,8 @@ export default function AdminUsuarios() {
                       </AlertDialog>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="flex h-32 items-center justify-center text-muted-foreground">
