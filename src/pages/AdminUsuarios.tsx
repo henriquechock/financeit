@@ -126,16 +126,15 @@ export default function AdminUsuarios() {
 
     setSubmitting(true);
 
-    const { error } = await supabase
-      .from('profiles')
-      .update({
-        nome: formData.nome,
-        tipo: formData.tipo,
-        status: formData.status,
-      })
-      .eq('id', editingUser.id);
+    const { error } = await supabase.rpc('admin_update_profile', {
+      target_user_id: editingUser.id,
+      new_nome: formData.nome,
+      new_tipo: formData.tipo,
+      new_status: formData.status,
+    });
 
     if (error) {
+      console.error('Error updating user:', error);
       toast.error('Erro ao atualizar usuário');
     } else {
       toast.success('Usuário atualizado!');
@@ -150,12 +149,13 @@ export default function AdminUsuarios() {
   const toggleStatus = async (user: UserProfile) => {
     const newStatus = user.status === 'ativo' ? 'bloqueado' : 'ativo';
 
-    const { error } = await supabase
-      .from('profiles')
-      .update({ status: newStatus })
-      .eq('id', user.id);
+    const { error } = await supabase.rpc('admin_update_profile', {
+      target_user_id: user.id,
+      new_status: newStatus,
+    });
 
     if (error) {
+      console.error('Error toggling status:', error);
       toast.error('Erro ao atualizar status');
     } else {
       toast.success(`Usuário ${newStatus === 'ativo' ? 'ativado' : 'bloqueado'}!`);
@@ -164,14 +164,13 @@ export default function AdminUsuarios() {
   };
 
   const handleDelete = async (userId: string) => {
-    // Note: In production, you'd need a server-side function to delete auth.users
-    // For now, we just update the profile status
-    const { error } = await supabase
-      .from('profiles')
-      .update({ status: 'bloqueado' })
-      .eq('id', userId);
+    const { error } = await supabase.rpc('admin_update_profile', {
+      target_user_id: userId,
+      new_status: 'bloqueado',
+    });
 
     if (error) {
+      console.error('Error deleting user:', error);
       toast.error('Erro ao desativar usuário');
     } else {
       toast.success('Usuário desativado!');
