@@ -279,6 +279,104 @@ const Landing = () => {
         </div>
       </section>
 
+      {/* Competitor Comparison Section */}
+      <section className="py-16 md:py-24">
+        <div className="max-w-5xl mx-auto px-4">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+              Por Que Escolher o FinanceApp?
+            </h2>
+            <p className="text-muted-foreground text-lg">
+              Veja como nos comparamos com outras soluções do mercado
+            </p>
+          </div>
+          
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr>
+                  <th className="p-4 text-left text-foreground font-semibold border-b border-border">Recurso</th>
+                  <th className="p-4 text-center border-b border-border">
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="text-primary font-bold text-lg">FinanceApp</span>
+                      <span className="text-xs text-muted-foreground">R$ 29,90</span>
+                    </div>
+                  </th>
+                  <th className="p-4 text-center text-foreground border-b border-border">
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="font-semibold">Planilhas</span>
+                      <span className="text-xs text-muted-foreground">Grátis</span>
+                    </div>
+                  </th>
+                  <th className="p-4 text-center text-foreground border-b border-border">
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="font-semibold">Outros Apps</span>
+                      <span className="text-xs text-muted-foreground">R$ 20-50/mês</span>
+                    </div>
+                  </th>
+                  <th className="p-4 text-center text-foreground border-b border-border">
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="font-semibold">Contador</span>
+                      <span className="text-xs text-muted-foreground">R$ 200+/mês</span>
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  { feature: "Fácil de usar", financeapp: true, planilhas: false, outros: false, contador: true },
+                  { feature: "Dashboard visual", financeapp: true, planilhas: false, outros: true, contador: false },
+                  { feature: "Relatórios DRE", financeapp: true, planilhas: false, outros: false, contador: true },
+                  { feature: "Acesso no celular", financeapp: true, planilhas: false, outros: true, contador: false },
+                  { feature: "Pagamento único", financeapp: true, planilhas: true, outros: false, contador: false },
+                  { feature: "Sem mensalidades", financeapp: true, planilhas: true, outros: false, contador: false },
+                  { feature: "Categorias personalizadas", financeapp: true, planilhas: true, outros: true, contador: false },
+                  { feature: "Atualizações gratuitas", financeapp: true, planilhas: false, outros: false, contador: false },
+                ].map((row, index) => (
+                  <tr key={index} className={index % 2 === 0 ? "bg-muted/30" : ""}>
+                    <td className="p-4 text-foreground font-medium">{row.feature}</td>
+                    <td className="p-4 text-center">
+                      {row.financeapp ? (
+                        <Check className="h-6 w-6 text-financial-income mx-auto" />
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </td>
+                    <td className="p-4 text-center">
+                      {row.planilhas ? (
+                        <Check className="h-5 w-5 text-muted-foreground mx-auto" />
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </td>
+                    <td className="p-4 text-center">
+                      {row.outros ? (
+                        <Check className="h-5 w-5 text-muted-foreground mx-auto" />
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </td>
+                    <td className="p-4 text-center">
+                      {row.contador ? (
+                        <Check className="h-5 w-5 text-muted-foreground mx-auto" />
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          
+          <div className="mt-8 text-center">
+            <p className="text-muted-foreground mb-4">
+              O melhor custo-benefício do mercado: <strong className="text-primary">pagamento único de R$ 29,90</strong>
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* Why This System Section */}
       <section className="py-16 md:py-24">
         <div className="max-w-4xl mx-auto px-4">
