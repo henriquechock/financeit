@@ -151,7 +151,7 @@ export default function Categorias() {
                 Nova Categoria
               </Button>
             </DialogTrigger>
-            <DialogContent className="bg-card">
+            <DialogContent className="bg-card max-w-[95vw] sm:max-w-lg">
               <DialogHeader>
                 <DialogTitle className="font-display">
                   {editingCategoria ? 'Editar Categoria' : 'Nova Categoria'}
@@ -244,7 +244,7 @@ export default function Categorias() {
                               <Trash2 className="h-4 w-4 text-expense" />
                             </Button>
                           </AlertDialogTrigger>
-                          <AlertDialogContent className="bg-card">
+                          <AlertDialogContent className="bg-card max-w-[90vw] sm:max-w-lg">
                             <AlertDialogHeader>
                               <AlertDialogTitle>Excluir categoria?</AlertDialogTitle>
                               <AlertDialogDescription>
@@ -308,7 +308,7 @@ export default function Categorias() {
                               <Trash2 className="h-4 w-4 text-expense" />
                             </Button>
                           </AlertDialogTrigger>
-                          <AlertDialogContent className="bg-card">
+                          <AlertDialogContent className="bg-card max-w-[90vw] sm:max-w-lg">
                             <AlertDialogHeader>
                               <AlertDialogTitle>Excluir categoria?</AlertDialogTitle>
                               <AlertDialogDescription>

@@ -251,7 +251,7 @@ export default function Lancamentos() {
                   Novo
                 </Button>
               </DialogTrigger>
-              <DialogContent className="bg-card">
+              <DialogContent className="bg-card max-w-[95vw] sm:max-w-lg max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle className="font-display">
                     {editingLancamento ? 'Editar Lançamento' : 'Novo Lançamento'}
@@ -392,7 +392,7 @@ export default function Lancamentos() {
                               <Trash2 className="h-4 w-4 text-expense" />
                             </Button>
                           </AlertDialogTrigger>
-                          <AlertDialogContent className="bg-card">
+                          <AlertDialogContent className="bg-card max-w-[90vw] sm:max-w-lg">
                             <AlertDialogHeader>
                               <AlertDialogTitle>Excluir lançamento?</AlertDialogTitle>
                               <AlertDialogDescription>

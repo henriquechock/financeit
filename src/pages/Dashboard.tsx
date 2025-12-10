@@ -136,7 +136,7 @@ export default function Dashboard() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="font-display text-3xl font-bold text-foreground">Dashboard</h1>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-foreground">Dashboard</h1>
             <p className="text-muted-foreground mt-1">
               Visão geral das suas finanças
             </p>
@@ -177,7 +177,7 @@ export default function Dashboard() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Receitas</p>
-                  <p className="text-2xl font-bold text-income mt-1">
+                  <p className="text-xl sm:text-2xl font-bold text-income mt-1">
                     {formatCurrency(stats.receitas)}
                   </p>
                 </div>
@@ -193,7 +193,7 @@ export default function Dashboard() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Despesas</p>
-                  <p className="text-2xl font-bold text-expense mt-1">
+                  <p className="text-xl sm:text-2xl font-bold text-expense mt-1">
                     {formatCurrency(stats.despesas)}
                   </p>
                 </div>
@@ -209,7 +209,7 @@ export default function Dashboard() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Saldo</p>
-                  <p className={`text-2xl font-bold mt-1 ${stats.saldo >= 0 ? 'text-income' : 'text-expense'}`}>
+                  <p className={`text-xl sm:text-2xl font-bold mt-1 ${stats.saldo >= 0 ? 'text-income' : 'text-expense'}`}>
                     {formatCurrency(stats.saldo)}
                   </p>
                 </div>
@@ -229,7 +229,7 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent>
               {chartData.length > 0 ? (
-                <ResponsiveContainer width="100%" height={300}>
+                <ResponsiveContainer width="100%" height={250}>
                   <BarChart data={chartData}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                     <XAxis dataKey="name" className="text-xs fill-muted-foreground" />
@@ -247,7 +247,7 @@ export default function Dashboard() {
                   </BarChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="flex h-[300px] items-center justify-center text-muted-foreground">
+                <div className="flex h-[250px] items-center justify-center text-muted-foreground">
                   Nenhum lançamento encontrado
                 </div>
               )}
@@ -260,7 +260,7 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent>
               {pieData.length > 0 ? (
-                <ResponsiveContainer width="100%" height={300}>
+                <ResponsiveContainer width="100%" height={250}>
                   <PieChart>
                     <Pie
                       data={pieData}
@@ -287,7 +287,7 @@ export default function Dashboard() {
                   </PieChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="flex h-[300px] items-center justify-center text-muted-foreground">
+                <div className="flex h-[250px] items-center justify-center text-muted-foreground">
                   Nenhum lançamento encontrado
                 </div>
               )}
