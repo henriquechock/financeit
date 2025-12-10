@@ -62,15 +62,16 @@ const CountdownTimer = () => {
 };
 
 const SocialProofBadge = () => {
-  const [count, setCount] = useState(47);
+  // Generate random initial count between 42-68 on each page load
+  const [count, setCount] = useState(() => Math.floor(Math.random() * 27) + 42);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      // Randomly increment by 1-2 every 30-60 seconds to simulate real purchases
-      if (Math.random() > 0.7) {
+      // Randomly increment by 1-2 every 20-40 seconds to simulate real purchases
+      if (Math.random() > 0.5) {
         setCount(prev => prev + Math.floor(Math.random() * 2) + 1);
       }
-    }, 30000);
+    }, 25000);
     
     return () => clearInterval(interval);
   }, []);
