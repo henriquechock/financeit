@@ -149,6 +149,7 @@ export default function AdminUsuarios() {
       new_nome: formData.nome,
       new_tipo: formData.tipo,
       new_status: formData.status,
+      renovar_acesso: false,
     });
 
     if (error) {
@@ -170,6 +171,7 @@ export default function AdminUsuarios() {
     const { error } = await supabase.rpc('admin_update_profile', {
       target_user_id: user.id,
       new_status: newStatus,
+      renovar_acesso: false,
     });
 
     if (error) {
@@ -185,6 +187,7 @@ export default function AdminUsuarios() {
     const { error } = await supabase.rpc('admin_update_profile', {
       target_user_id: userId,
       new_status: 'bloqueado',
+      renovar_acesso: false,
     });
 
     if (error) {
