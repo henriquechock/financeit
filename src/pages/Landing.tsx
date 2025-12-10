@@ -1,0 +1,391 @@
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { useNavigate } from "react-router-dom";
+import { 
+  BarChart3, 
+  Wallet, 
+  FolderOpen, 
+  FileText, 
+  Smartphone, 
+  Zap,
+  Check,
+  Shield,
+  Clock,
+  TrendingUp,
+  Play,
+  Star,
+  ArrowRight
+} from "lucide-react";
+
+const Landing = () => {
+  const navigate = useNavigate();
+
+  const handleCTA = () => {
+    navigate("/auth");
+  };
+
+  const features = [
+    {
+      icon: BarChart3,
+      title: "Dashboard Visual",
+      description: "Gráficos claros e intuitivos para visualizar suas finanças"
+    },
+    {
+      icon: Wallet,
+      title: "Controle Total",
+      description: "Gerencie receitas e despesas de forma simples"
+    },
+    {
+      icon: FolderOpen,
+      title: "Categorias Personalizadas",
+      description: "Organize seus gastos do seu jeito"
+    },
+    {
+      icon: FileText,
+      title: "Relatórios DRE",
+      description: "Relatórios profissionais como de uma empresa"
+    },
+    {
+      icon: Smartphone,
+      title: "Funciona no Celular",
+      description: "Acesse de qualquer lugar, a qualquer momento"
+    },
+    {
+      icon: Zap,
+      title: "Lançamento Rápido",
+      description: "Adicione transações com apenas 1 clique"
+    }
+  ];
+
+  const painPoints = [
+    "Cansado de chegar no fim do mês sem saber para onde foi seu dinheiro?",
+    "Suas planilhas são confusas e você desiste de usar?",
+    "Já tentou outros apps, mas eram complicados demais?",
+    "Sente que está sempre no vermelho, mesmo ganhando bem?"
+  ];
+
+  const included = [
+    "Acesso vitalício ao sistema",
+    "Dashboard com gráficos em tempo real",
+    "Controle ilimitado de receitas e despesas",
+    "Categorias personalizáveis",
+    "Relatórios DRE profissionais",
+    "Acesso via celular (PWA)",
+    "Atualizações futuras gratuitas",
+    "Suporte por e-mail"
+  ];
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Hero Section */}
+      <section className="relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-background to-financial-income/10" />
+        <div className="relative max-w-6xl mx-auto px-4 py-20 md:py-32">
+          <div className="text-center space-y-6">
+            <div className="inline-block px-4 py-2 bg-primary/10 rounded-full text-primary text-sm font-medium mb-4">
+              🚀 Preço de Lançamento - Por Tempo Limitado
+            </div>
+            
+            <h1 className="text-4xl md:text-6xl font-bold text-foreground leading-tight">
+              Assuma o <span className="text-primary">Controle Total</span><br />
+              das Suas Finanças
+            </h1>
+            
+            <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto">
+              O sistema mais simples e poderoso para organizar seu dinheiro e 
+              <span className="text-financial-income font-semibold"> sair do vermelho de vez</span>
+            </p>
+
+            <div className="flex flex-col items-center gap-4 pt-6">
+              <div className="flex items-baseline gap-2">
+                <span className="text-2xl text-muted-foreground line-through">R$ 97,00</span>
+                <span className="text-5xl md:text-6xl font-bold text-primary">R$ 29,90</span>
+              </div>
+              <p className="text-muted-foreground">Pagamento único • Acesso vitalício</p>
+              
+              <Button 
+                size="lg" 
+                onClick={handleCTA}
+                className="text-lg px-8 py-6 h-auto bg-primary hover:bg-primary/90 shadow-lg hover:shadow-xl transition-all duration-300 animate-pulse hover:animate-none"
+              >
+                QUERO ORGANIZAR MINHAS FINANÇAS
+                <ArrowRight className="ml-2 h-5 w-5" />
+              </Button>
+              
+              <p className="text-sm text-muted-foreground flex items-center gap-2">
+                <Shield className="h-4 w-4" />
+                7 dias de garantia incondicional
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Video Demo Section */}
+      <section className="py-16 md:py-24 bg-muted/30">
+        <div className="max-w-4xl mx-auto px-4">
+          <div className="text-center mb-8">
+            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+              Veja o Sistema em Ação
+            </h2>
+            <p className="text-muted-foreground text-lg">
+              Em menos de 2 minutos você vai entender como é fácil organizar suas finanças
+            </p>
+          </div>
+          
+          <div className="relative aspect-video bg-card rounded-2xl border-2 border-border overflow-hidden shadow-2xl">
+            <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/5 to-primary/10">
+              <div className="text-center space-y-4">
+                <div className="w-20 h-20 rounded-full bg-primary/20 flex items-center justify-center mx-auto cursor-pointer hover:bg-primary/30 transition-colors">
+                  <Play className="h-10 w-10 text-primary ml-1" />
+                </div>
+                <p className="text-muted-foreground">Clique para assistir a demonstração</p>
+                <p className="text-sm text-muted-foreground/60">(Adicione seu vídeo aqui)</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Pain Points Section */}
+      <section className="py-16 md:py-24">
+        <div className="max-w-4xl mx-auto px-4">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+              Você se Identifica?
+            </h2>
+          </div>
+          
+          <div className="space-y-4">
+            {painPoints.map((point, index) => (
+              <div 
+                key={index}
+                className="flex items-start gap-4 p-6 bg-financial-expense/5 border border-financial-expense/20 rounded-xl"
+              >
+                <div className="w-8 h-8 rounded-full bg-financial-expense/20 flex items-center justify-center flex-shrink-0">
+                  <span className="text-financial-expense font-bold">?</span>
+                </div>
+                <p className="text-lg text-foreground">{point}</p>
+              </div>
+            ))}
+          </div>
+          
+          <div className="mt-12 text-center">
+            <p className="text-2xl font-semibold text-foreground">
+              Se você respondeu <span className="text-primary">"sim"</span> para qualquer uma dessas perguntas...
+            </p>
+            <p className="text-xl text-muted-foreground mt-2">
+              Então o FinanceApp foi feito para você!
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section className="py-16 md:py-24 bg-muted/30">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+              Tudo que Você Precisa em Um Só Lugar
+            </h2>
+            <p className="text-muted-foreground text-lg">
+              Simples como uma planilha, poderoso como um sistema profissional
+            </p>
+          </div>
+          
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {features.map((feature, index) => (
+              <Card key={index} className="border-border/50 hover:border-primary/50 transition-colors">
+                <CardContent className="p-6">
+                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-4">
+                    <feature.icon className="h-6 w-6 text-primary" />
+                  </div>
+                  <h3 className="text-xl font-semibold text-foreground mb-2">{feature.title}</h3>
+                  <p className="text-muted-foreground">{feature.description}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Why This System Section */}
+      <section className="py-16 md:py-24">
+        <div className="max-w-4xl mx-auto px-4">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+              Por Que Este Sistema é Diferente?
+            </h2>
+          </div>
+          
+          <div className="grid md:grid-cols-3 gap-8">
+            <div className="text-center space-y-4">
+              <div className="w-16 h-16 rounded-full bg-financial-income/20 flex items-center justify-center mx-auto">
+                <Clock className="h-8 w-8 text-financial-income" />
+              </div>
+              <h3 className="text-xl font-semibold">Setup em 2 Minutos</h3>
+              <p className="text-muted-foreground">Cadastre-se e comece a usar imediatamente. Sem configurações complicadas.</p>
+            </div>
+            
+            <div className="text-center space-y-4">
+              <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center mx-auto">
+                <TrendingUp className="h-8 w-8 text-primary" />
+              </div>
+              <h3 className="text-xl font-semibold">Visão Clara</h3>
+              <p className="text-muted-foreground">Saiba exatamente para onde vai cada centavo do seu dinheiro.</p>
+            </div>
+            
+            <div className="text-center space-y-4">
+              <div className="w-16 h-16 rounded-full bg-financial-expense/20 flex items-center justify-center mx-auto">
+                <Shield className="h-8 w-8 text-financial-expense" />
+              </div>
+              <h3 className="text-xl font-semibold">Dados Seguros</h3>
+              <p className="text-muted-foreground">Seus dados financeiros protegidos com criptografia de ponta.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Social Proof Section */}
+      <section className="py-16 md:py-24 bg-muted/30">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+              O Que Nossos Usuários Dizem
+            </h2>
+            <div className="flex items-center justify-center gap-1 mb-2">
+              {[...Array(5)].map((_, i) => (
+                <Star key={i} className="h-6 w-6 fill-yellow-400 text-yellow-400" />
+              ))}
+            </div>
+            <p className="text-muted-foreground">Mais de 500 pessoas já organizaram suas finanças</p>
+          </div>
+          
+          <div className="grid md:grid-cols-3 gap-6">
+            {[
+              {
+                name: "Maria S.",
+                text: "Finalmente consegui entender para onde ia meu dinheiro. Em 2 meses já consegui guardar mais do que em 1 ano!"
+              },
+              {
+                name: "João P.",
+                text: "Simples, direto e funciona. Não preciso ser contador para usar. Recomendo para todo mundo!"
+              },
+              {
+                name: "Ana C.",
+                text: "O relatório DRE me ajudou a ver meu negócio de uma forma que nunca tinha visto. Vale cada centavo!"
+              }
+            ].map((testimonial, index) => (
+              <Card key={index} className="border-border/50">
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-1 mb-4">
+                    {[...Array(5)].map((_, i) => (
+                      <Star key={i} className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                    ))}
+                  </div>
+                  <p className="text-foreground mb-4">"{testimonial.text}"</p>
+                  <p className="text-sm text-muted-foreground font-medium">— {testimonial.name}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Guarantee Section */}
+      <section className="py-16 md:py-24">
+        <div className="max-w-3xl mx-auto px-4">
+          <Card className="border-2 border-financial-income/30 bg-financial-income/5">
+            <CardContent className="p-8 md:p-12 text-center">
+              <div className="w-20 h-20 rounded-full bg-financial-income/20 flex items-center justify-center mx-auto mb-6">
+                <Shield className="h-10 w-10 text-financial-income" />
+              </div>
+              <h2 className="text-3xl font-bold text-foreground mb-4">
+                Garantia Incondicional de 7 Dias
+              </h2>
+              <p className="text-lg text-muted-foreground mb-6">
+                Se por qualquer motivo você não gostar do sistema, basta enviar um e-mail 
+                dentro de 7 dias e devolvemos <strong>100% do seu dinheiro</strong>. 
+                Sem perguntas, sem burocracia.
+              </p>
+              <p className="text-foreground font-medium">
+                Você não tem nada a perder. O risco é todo nosso!
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+
+      {/* Final CTA Section */}
+      <section className="py-16 md:py-24 bg-gradient-to-br from-primary/10 via-background to-financial-income/10">
+        <div className="max-w-4xl mx-auto px-4">
+          <Card className="border-2 border-primary/30 shadow-2xl">
+            <CardContent className="p-8 md:p-12">
+              <div className="text-center space-y-6">
+                <h2 className="text-3xl md:text-4xl font-bold text-foreground">
+                  Comece Hoje Mesmo!
+                </h2>
+                
+                <p className="text-lg text-muted-foreground">
+                  Por menos que o preço de um almoço, você terá acesso vitalício ao sistema
+                </p>
+
+                <div className="bg-muted/50 rounded-xl p-6 space-y-4">
+                  <p className="font-semibold text-foreground">Tudo isso está incluso:</p>
+                  <div className="grid md:grid-cols-2 gap-3 text-left">
+                    {included.map((item, index) => (
+                      <div key={index} className="flex items-center gap-2">
+                        <Check className="h-5 w-5 text-financial-income flex-shrink-0" />
+                        <span className="text-foreground">{item}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-4">
+                  <div className="flex items-baseline justify-center gap-2 mb-2">
+                    <span className="text-xl text-muted-foreground line-through">R$ 97,00</span>
+                    <span className="text-5xl font-bold text-primary">R$ 29,90</span>
+                  </div>
+                  <p className="text-muted-foreground mb-6">Pagamento único • Acesso vitalício</p>
+                  
+                  <Button 
+                    size="lg" 
+                    onClick={handleCTA}
+                    className="text-xl px-12 py-8 h-auto bg-primary hover:bg-primary/90 shadow-lg hover:shadow-xl transition-all duration-300"
+                  >
+                    QUERO COMEÇAR AGORA
+                    <ArrowRight className="ml-2 h-6 w-6" />
+                  </Button>
+                  
+                  <p className="text-sm text-muted-foreground mt-4 flex items-center justify-center gap-2">
+                    <Shield className="h-4 w-4" />
+                    7 dias de garantia • Pagamento seguro
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="py-8 border-t border-border">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+            <p className="text-muted-foreground text-sm">
+              © {new Date().getFullYear()} FinanceApp. Todos os direitos reservados.
+            </p>
+            <div className="flex items-center gap-6 text-sm text-muted-foreground">
+              <a href="#" className="hover:text-foreground transition-colors">Termos de Uso</a>
+              <a href="#" className="hover:text-foreground transition-colors">Política de Privacidade</a>
+              <a href="#" className="hover:text-foreground transition-colors">Contato</a>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export default Landing;
