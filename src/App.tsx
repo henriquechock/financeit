@@ -8,6 +8,7 @@ import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import Lancamentos from "./pages/Lancamentos";
 import Categorias from "./pages/Categorias";
+import Relatorios from "./pages/Relatorios";
 import Admin from "./pages/Admin";
 import AdminUsuarios from "./pages/AdminUsuarios";
 import NotFound from "./pages/NotFound";
@@ -27,6 +28,7 @@ const App = () => (
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/lancamentos" element={<Lancamentos />} />
             <Route path="/categorias" element={<Categorias />} />
+            <Route path="/relatorios" element={<Relatorios />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/admin/usuarios" element={<AdminUsuarios />} />
             <Route path="*" element={<NotFound />} />
