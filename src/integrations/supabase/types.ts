@@ -100,6 +100,7 @@ export type Database = {
       profiles: {
         Row: {
           criado_em: string
+          data_vencimento: string | null
           email: string
           id: string
           nome: string
@@ -110,6 +111,7 @@ export type Database = {
         }
         Insert: {
           criado_em?: string
+          data_vencimento?: string | null
           email: string
           id: string
           nome: string
@@ -120,6 +122,7 @@ export type Database = {
         }
         Update: {
           criado_em?: string
+          data_vencimento?: string | null
           email?: string
           id?: string
           nome?: string
@@ -153,15 +156,26 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      admin_update_profile: {
-        Args: {
-          new_nome?: string
-          new_status?: string
-          new_tipo?: Database["public"]["Enums"]["app_role"]
-          target_user_id: string
-        }
-        Returns: boolean
-      }
+      admin_update_profile:
+        | {
+            Args: {
+              new_nome?: string
+              new_status?: string
+              new_tipo?: Database["public"]["Enums"]["app_role"]
+              target_user_id: string
+            }
+            Returns: boolean
+          }
+        | {
+            Args: {
+              new_nome?: string
+              new_status?: string
+              new_tipo?: Database["public"]["Enums"]["app_role"]
+              renovar_acesso?: boolean
+              target_user_id: string
+            }
+            Returns: boolean
+          }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
