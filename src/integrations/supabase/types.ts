@@ -104,6 +104,7 @@ export type Database = {
           id: string
           nome: string
           status: string
+          telefone: string | null
           tipo: Database["public"]["Enums"]["app_role"]
           updated_at: string
         }
@@ -113,6 +114,7 @@ export type Database = {
           id: string
           nome: string
           status?: string
+          telefone?: string | null
           tipo?: Database["public"]["Enums"]["app_role"]
           updated_at?: string
         }
@@ -122,6 +124,7 @@ export type Database = {
           id?: string
           nome?: string
           status?: string
+          telefone?: string | null
           tipo?: Database["public"]["Enums"]["app_role"]
           updated_at?: string
         }
