@@ -21,6 +21,7 @@ import {
   BadgeCheck
 } from "lucide-react";
 import { useState, useEffect } from "react";
+import { AnimatedSection } from "@/hooks/useScrollAnimation";
 
 const CountdownTimer = () => {
   const [timeLeft, setTimeLeft] = useState({ hours: 0, minutes: 0, seconds: 0 });
@@ -197,7 +198,7 @@ const Landing = () => {
       </section>
 
       {/* Video Demo Section */}
-      <section className="py-16 md:py-24 bg-muted/30">
+      <AnimatedSection className="py-16 md:py-24 bg-muted/30">
         <div className="max-w-4xl mx-auto px-4">
           <div className="text-center mb-8">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
@@ -219,10 +220,10 @@ const Landing = () => {
             </video>
           </div>
         </div>
-      </section>
+      </AnimatedSection>
 
       {/* Pain Points Section */}
-      <section className="py-16 md:py-24">
+      <AnimatedSection className="py-16 md:py-24">
         <div className="max-w-4xl mx-auto px-4">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
@@ -253,10 +254,10 @@ const Landing = () => {
             </p>
           </div>
         </div>
-      </section>
+      </AnimatedSection>
 
       {/* Features Section */}
-      <section className="py-16 md:py-24 bg-muted/30">
+      <AnimatedSection className="py-16 md:py-24 bg-muted/30">
         <div className="max-w-6xl mx-auto px-4">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
@@ -281,10 +282,10 @@ const Landing = () => {
             ))}
           </div>
         </div>
-      </section>
+      </AnimatedSection>
 
       {/* Competitor Comparison Section */}
-      <section className="py-16 md:py-24">
+      <AnimatedSection className="py-16 md:py-24">
         <div className="max-w-5xl mx-auto px-4">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
@@ -379,10 +380,10 @@ const Landing = () => {
             </p>
           </div>
         </div>
-      </section>
+      </AnimatedSection>
 
       {/* Why This System Section */}
-      <section className="py-16 md:py-24">
+      <AnimatedSection className="py-16 md:py-24">
         <div className="max-w-4xl mx-auto px-4">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
@@ -416,10 +417,10 @@ const Landing = () => {
             </div>
           </div>
         </div>
-      </section>
+      </AnimatedSection>
 
       {/* Social Proof Section */}
-      <section className="py-16 md:py-24 bg-muted/30">
+      <AnimatedSection className="py-16 md:py-24 bg-muted/30">
         <div className="max-w-6xl mx-auto px-4">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
@@ -462,10 +463,10 @@ const Landing = () => {
             ))}
           </div>
         </div>
-      </section>
+      </AnimatedSection>
 
       {/* Guarantee Section */}
-      <section className="py-16 md:py-24">
+      <AnimatedSection className="py-16 md:py-24">
         <div className="max-w-3xl mx-auto px-4">
           <Card className="border-2 border-financial-income/30 bg-financial-income/5">
             <CardContent className="p-8 md:p-12 text-center">
@@ -514,10 +515,10 @@ const Landing = () => {
             </div>
           </div>
         </div>
-      </section>
+      </AnimatedSection>
 
       {/* Final CTA Section */}
-      <section className="py-16 md:py-24 bg-gradient-to-br from-primary/10 via-background to-financial-income/10">
+      <AnimatedSection className="py-16 md:py-24 bg-gradient-to-br from-primary/10 via-background to-financial-income/10">
         <div className="max-w-4xl mx-auto px-4">
           <Card className="border-2 border-primary/30 shadow-2xl">
             <CardContent className="p-8 md:p-12">
@@ -567,7 +568,7 @@ const Landing = () => {
             </CardContent>
           </Card>
         </div>
-      </section>
+      </AnimatedSection>
 
       {/* Footer */}
       <footer className="py-8 border-t border-border">
