@@ -22,6 +22,14 @@ const signupSchema = z.object({
   password: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres'),
 });
 
+const formatPhone = (value: string) => {
+  const numbers = value.replace(/\D/g, '');
+  if (numbers.length <= 2) return numbers.length ? `(${numbers}` : '';
+  if (numbers.length <= 7) return `(${numbers.slice(0, 2)}) ${numbers.slice(2)}`;
+  if (numbers.length <= 11) return `(${numbers.slice(0, 2)}) ${numbers.slice(2, 7)}-${numbers.slice(7)}`;
+  return `(${numbers.slice(0, 2)}) ${numbers.slice(2, 7)}-${numbers.slice(7, 11)}`;
+};
+
 export default function Auth() {
   const { user, signIn, signUp, isAdmin } = useAuth();
   const navigate = useNavigate();
@@ -199,7 +207,7 @@ export default function Auth() {
                         placeholder="(00) 00000-0000"
                         className="pl-10"
                         value={signupTelefone}
-                        onChange={(e) => setSignupTelefone(e.target.value)}
+                        onChange={(e) => setSignupTelefone(formatPhone(e.target.value))}
                       />
                     </div>
                   </div>
