@@ -14,7 +14,11 @@ import {
   Star,
   ArrowRight,
   MessageCircle,
-  Timer
+  Timer,
+  Lock,
+  ShieldCheck,
+  CreditCard,
+  BadgeCheck
 } from "lucide-react";
 import { useState, useEffect } from "react";
 
@@ -481,6 +485,34 @@ const Landing = () => {
               </p>
             </CardContent>
           </Card>
+          
+          {/* Security Seals */}
+          <div className="mt-12 flex flex-wrap justify-center gap-6 md:gap-10">
+            <div className="flex flex-col items-center gap-2 text-center">
+              <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center">
+                <Lock className="h-7 w-7 text-foreground" />
+              </div>
+              <span className="text-xs text-muted-foreground font-medium">Pagamento<br />100% Seguro</span>
+            </div>
+            <div className="flex flex-col items-center gap-2 text-center">
+              <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center">
+                <ShieldCheck className="h-7 w-7 text-foreground" />
+              </div>
+              <span className="text-xs text-muted-foreground font-medium">Dados<br />Protegidos</span>
+            </div>
+            <div className="flex flex-col items-center gap-2 text-center">
+              <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center">
+                <CreditCard className="h-7 w-7 text-foreground" />
+              </div>
+              <span className="text-xs text-muted-foreground font-medium">Cartão ou<br />PIX</span>
+            </div>
+            <div className="flex flex-col items-center gap-2 text-center">
+              <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center">
+                <BadgeCheck className="h-7 w-7 text-foreground" />
+              </div>
+              <span className="text-xs text-muted-foreground font-medium">Compra<br />Garantida</span>
+            </div>
+          </div>
         </div>
       </section>
 
