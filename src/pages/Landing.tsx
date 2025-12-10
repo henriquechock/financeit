@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { useNavigate } from "react-router-dom";
 import { 
   BarChart3, 
   Wallet, 
@@ -12,16 +11,13 @@ import {
   Shield,
   Clock,
   TrendingUp,
-  Play,
   Star,
   ArrowRight
 } from "lucide-react";
 
 const Landing = () => {
-  const navigate = useNavigate();
-
   const handleCTA = () => {
-    navigate("/auth");
+    window.open("https://pay.kiwify.com.br/VYieU1C", "_blank");
   };
 
   const features = [
@@ -134,15 +130,14 @@ const Landing = () => {
           </div>
           
           <div className="relative aspect-video bg-card rounded-2xl border-2 border-border overflow-hidden shadow-2xl">
-            <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/5 to-primary/10">
-              <div className="text-center space-y-4">
-                <div className="w-20 h-20 rounded-full bg-primary/20 flex items-center justify-center mx-auto cursor-pointer hover:bg-primary/30 transition-colors">
-                  <Play className="h-10 w-10 text-primary ml-1" />
-                </div>
-                <p className="text-muted-foreground">Clique para assistir a demonstração</p>
-                <p className="text-sm text-muted-foreground/60">(Adicione seu vídeo aqui)</p>
-              </div>
-            </div>
+            <video 
+              className="w-full h-full object-cover"
+              controls
+              preload="metadata"
+            >
+              <source src="/videos/demo.mp4" type="video/mp4" />
+              Seu navegador não suporta vídeos HTML5.
+            </video>
           </div>
         </div>
       </section>
