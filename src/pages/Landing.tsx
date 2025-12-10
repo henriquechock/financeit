@@ -13,8 +13,53 @@ import {
   TrendingUp,
   Star,
   ArrowRight,
-  MessageCircle
+  MessageCircle,
+  Timer
 } from "lucide-react";
+import { useState, useEffect } from "react";
+
+const CountdownTimer = () => {
+  const [timeLeft, setTimeLeft] = useState({ hours: 0, minutes: 0, seconds: 0 });
+
+  useEffect(() => {
+    const calculateTimeLeft = () => {
+      const now = new Date();
+      const endOfDay = new Date();
+      endOfDay.setHours(23, 59, 59, 999);
+      
+      const difference = endOfDay.getTime() - now.getTime();
+      
+      if (difference > 0) {
+        const hours = Math.floor(difference / (1000 * 60 * 60));
+        const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((difference % (1000 * 60)) / 1000);
+        
+        setTimeLeft({ hours, minutes, seconds });
+      }
+    };
+
+    calculateTimeLeft();
+    const timer = setInterval(calculateTimeLeft, 1000);
+    
+    return () => clearInterval(timer);
+  }, []);
+
+  const formatNumber = (num: number) => num.toString().padStart(2, '0');
+
+  return (
+    <div className="inline-flex items-center gap-2 px-4 py-2 bg-destructive/10 border border-destructive/30 rounded-full text-destructive">
+      <Timer className="h-4 w-4 animate-pulse" />
+      <span className="text-sm font-medium">Oferta termina em</span>
+      <div className="flex items-center gap-1 font-mono font-bold">
+        <span className="bg-destructive text-destructive-foreground px-2 py-0.5 rounded">{formatNumber(timeLeft.hours)}</span>
+        <span>:</span>
+        <span className="bg-destructive text-destructive-foreground px-2 py-0.5 rounded">{formatNumber(timeLeft.minutes)}</span>
+        <span>:</span>
+        <span className="bg-destructive text-destructive-foreground px-2 py-0.5 rounded">{formatNumber(timeLeft.seconds)}</span>
+      </div>
+    </div>
+  );
+};
 
 const Landing = () => {
   const handleCTA = () => {
@@ -79,8 +124,11 @@ const Landing = () => {
         <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-background to-financial-income/10" />
         <div className="relative max-w-6xl mx-auto px-4 py-20 md:py-32">
           <div className="text-center space-y-6">
-            <div className="inline-block px-4 py-2 bg-primary/10 rounded-full text-primary text-sm font-medium mb-4">
-              🚀 Preço de Lançamento - Por Tempo Limitado
+            <div className="flex flex-col items-center gap-3 mb-4">
+              <div className="inline-block px-4 py-2 bg-primary/10 rounded-full text-primary text-sm font-medium">
+                🚀 Preço de Lançamento - Por Tempo Limitado
+              </div>
+              <CountdownTimer />
             </div>
             
             <h1 className="text-4xl md:text-6xl font-bold text-foreground leading-tight">
