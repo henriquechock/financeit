@@ -12,6 +12,7 @@ import Categorias from "./pages/Categorias";
 import Relatorios from "./pages/Relatorios";
 import Admin from "./pages/Admin";
 import AdminUsuarios from "./pages/AdminUsuarios";
+import Obrigado from "./pages/Obrigado";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -32,6 +33,7 @@ const App = () => (
             <Route path="/relatorios" element={<Relatorios />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/admin/usuarios" element={<AdminUsuarios />} />
+            <Route path="/obrigado" element={<Obrigado />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
