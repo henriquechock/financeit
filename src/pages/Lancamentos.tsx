@@ -9,10 +9,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, ArrowUpRight, ArrowDownRight, Calendar, Loader2, TrendingUp, TrendingDown } from 'lucide-react';
+import { Plus, Pencil, Trash2, ArrowUpRight, ArrowDownRight, Calendar, Loader2, TrendingUp, TrendingDown, Check, ChevronsUpDown } from 'lucide-react';
 import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 interface Categoria {
   id: string;
@@ -67,6 +70,9 @@ export default function Lancamentos() {
   const [novaCategoriaSubmitting, setNovaCategoriaSubmitting] = useState(false);
   const [novaCategoriaNome, setNovaCategoriaNome] = useState('');
   const [novaCategoriaTipo, setNovaCategoriaTipo] = useState<'receita' | 'despesa'>('despesa');
+  
+  // Categoria combobox
+  const [categoriaComboOpen, setCategoriaComboOpen] = useState(false);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -304,23 +310,55 @@ export default function Lancamentos() {
                   <div className="space-y-2">
                     <Label>Categoria</Label>
                     <div className="flex gap-2">
-                      <Select 
-                        value={formData.categoria_id} 
-                        onValueChange={(value) => setFormData({ ...formData, categoria_id: value })}
-                      >
-                        <SelectTrigger className="bg-background flex-1">
-                          <SelectValue placeholder="Selecione uma categoria" />
-                        </SelectTrigger>
-                        <SelectContent className="bg-popover">
-                          {categorias.map((cat) => (
-                            <SelectItem key={cat.id} value={cat.id}>
-                              <span className={cat.tipo === 'receita' ? 'text-income' : 'text-expense'}>
-                                {cat.nome} ({cat.tipo})
+                      <Popover open={categoriaComboOpen} onOpenChange={setCategoriaComboOpen}>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={categoriaComboOpen}
+                            className="flex-1 justify-between bg-background font-normal"
+                          >
+                            {formData.categoria_id ? (
+                              <span className={categorias.find(c => c.id === formData.categoria_id)?.tipo === 'receita' ? 'text-income' : 'text-expense'}>
+                                {categorias.find(c => c.id === formData.categoria_id)?.nome} ({categorias.find(c => c.id === formData.categoria_id)?.tipo})
                               </span>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                            ) : (
+                              <span className="text-muted-foreground">Selecione uma categoria</span>
+                            )}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 bg-popover" align="start">
+                          <Command>
+                            <CommandInput placeholder="Pesquisar categoria..." />
+                            <CommandList>
+                              <CommandEmpty>Nenhuma categoria encontrada.</CommandEmpty>
+                              <CommandGroup>
+                                {categorias.map((cat) => (
+                                  <CommandItem
+                                    key={cat.id}
+                                    value={cat.nome}
+                                    onSelect={() => {
+                                      setFormData({ ...formData, categoria_id: cat.id });
+                                      setCategoriaComboOpen(false);
+                                    }}
+                                  >
+                                    <Check
+                                      className={cn(
+                                        "mr-2 h-4 w-4",
+                                        formData.categoria_id === cat.id ? "opacity-100" : "opacity-0"
+                                      )}
+                                    />
+                                    <span className={cat.tipo === 'receita' ? 'text-income' : 'text-expense'}>
+                                      {cat.nome} ({cat.tipo})
+                                    </span>
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                       <Dialog open={novaCategoriaOpen} onOpenChange={setNovaCategoriaOpen}>
                         <DialogTrigger asChild>
                           <Button type="button" variant="outline" size="icon" title="Nova categoria">
