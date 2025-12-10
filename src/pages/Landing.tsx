@@ -61,6 +61,30 @@ const CountdownTimer = () => {
   );
 };
 
+const SocialProofBadge = () => {
+  const [count, setCount] = useState(47);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      // Randomly increment by 1-2 every 30-60 seconds to simulate real purchases
+      if (Math.random() > 0.7) {
+        setCount(prev => prev + Math.floor(Math.random() * 2) + 1);
+      }
+    }, 30000);
+    
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="inline-flex items-center gap-2 px-4 py-2 bg-orange-500/10 border border-orange-500/30 rounded-full text-orange-600 dark:text-orange-400 animate-pulse">
+      <span className="text-lg">🔥</span>
+      <span className="text-sm font-medium">
+        <strong>{count}</strong> pessoas compraram nas últimas 24h
+      </span>
+    </div>
+  );
+};
+
 const Landing = () => {
   const handleCTA = () => {
     window.open("https://pay.kiwify.com.br/VYieU1C", "_blank");
@@ -129,6 +153,7 @@ const Landing = () => {
                 🚀 Preço de Lançamento - Por Tempo Limitado
               </div>
               <CountdownTimer />
+              <SocialProofBadge />
             </div>
             
             <h1 className="text-4xl md:text-6xl font-bold text-foreground leading-tight">
