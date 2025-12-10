@@ -7,7 +7,8 @@ import {
   Users, 
   Shield,
   Wallet,
-  X
+  X,
+  FileText
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
@@ -18,6 +19,7 @@ const userLinks = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/lancamentos', icon: Receipt, label: 'Lançamentos' },
   { to: '/categorias', icon: Tags, label: 'Categorias' },
+  { to: '/relatorios', icon: FileText, label: 'Relatórios' },
 ];
 
 const adminLinks = [
