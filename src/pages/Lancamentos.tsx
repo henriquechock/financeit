@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, ArrowUpRight, ArrowDownRight, Calendar, Loader2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, ArrowUpRight, ArrowDownRight, Calendar, Loader2, TrendingUp, TrendingDown } from 'lucide-react';
 import { format } from 'date-fns';
 
 interface Categoria {
@@ -61,6 +61,12 @@ export default function Lancamentos() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingLancamento, setEditingLancamento] = useState<Lancamento | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  
+  // Nova categoria dialog
+  const [novaCategoriaOpen, setNovaCategoriaOpen] = useState(false);
+  const [novaCategoriaSubmitting, setNovaCategoriaSubmitting] = useState(false);
+  const [novaCategoriaNome, setNovaCategoriaNome] = useState('');
+  const [novaCategoriaTipo, setNovaCategoriaTipo] = useState<'receita' | 'despesa'>('despesa');
 
   // Form state
   const [formData, setFormData] = useState({
@@ -200,6 +206,43 @@ export default function Lancamentos() {
     setEditingLancamento(null);
   };
 
+  const handleCreateCategoria = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!novaCategoriaNome.trim()) {
+      toast.error('Informe o nome da categoria');
+      return;
+    }
+
+    setNovaCategoriaSubmitting(true);
+
+    const { data, error } = await supabase
+      .from('categorias')
+      .insert({ 
+        usuario_id: user?.id,
+        nome: novaCategoriaNome.trim(), 
+        tipo: novaCategoriaTipo 
+      })
+      .select()
+      .single();
+
+    if (error) {
+      toast.error('Erro ao criar categoria');
+    } else {
+      toast.success('Categoria criada!');
+      setNovaCategoriaOpen(false);
+      setNovaCategoriaNome('');
+      setNovaCategoriaTipo('despesa');
+      fetchCategorias();
+      // Seleciona a nova categoria automaticamente
+      if (data) {
+        setFormData(prev => ({ ...prev, categoria_id: data.id }));
+      }
+    }
+
+    setNovaCategoriaSubmitting(false);
+  };
+
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', {
       style: 'currency',
@@ -260,26 +303,85 @@ export default function Lancamentos() {
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-2">
                     <Label>Categoria</Label>
-                    <Select 
-                      value={formData.categoria_id} 
-                      onValueChange={(value) => setFormData({ ...formData, categoria_id: value })}
-                    >
-                      <SelectTrigger className="bg-background">
-                        <SelectValue placeholder="Selecione uma categoria" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-popover">
-                        {categorias.map((cat) => (
-                          <SelectItem key={cat.id} value={cat.id}>
-                            <span className={cat.tipo === 'receita' ? 'text-income' : 'text-expense'}>
-                              {cat.nome} ({cat.tipo})
-                            </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <div className="flex gap-2">
+                      <Select 
+                        value={formData.categoria_id} 
+                        onValueChange={(value) => setFormData({ ...formData, categoria_id: value })}
+                      >
+                        <SelectTrigger className="bg-background flex-1">
+                          <SelectValue placeholder="Selecione uma categoria" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-popover">
+                          {categorias.map((cat) => (
+                            <SelectItem key={cat.id} value={cat.id}>
+                              <span className={cat.tipo === 'receita' ? 'text-income' : 'text-expense'}>
+                                {cat.nome} ({cat.tipo})
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Dialog open={novaCategoriaOpen} onOpenChange={setNovaCategoriaOpen}>
+                        <DialogTrigger asChild>
+                          <Button type="button" variant="outline" size="icon" title="Nova categoria">
+                            <Plus className="h-4 w-4" />
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent className="bg-card max-w-[90vw] sm:max-w-sm">
+                          <DialogHeader>
+                            <DialogTitle className="font-display">Nova Categoria</DialogTitle>
+                          </DialogHeader>
+                          <form onSubmit={handleCreateCategoria} className="space-y-4">
+                            <div className="space-y-2">
+                              <Label>Nome</Label>
+                              <Input
+                                placeholder="Ex: Alimentação, Salário..."
+                                value={novaCategoriaNome}
+                                onChange={(e) => setNovaCategoriaNome(e.target.value)}
+                                required
+                              />
+                            </div>
+                            <div className="space-y-2">
+                              <Label>Tipo</Label>
+                              <Select value={novaCategoriaTipo} onValueChange={(value: 'receita' | 'despesa') => setNovaCategoriaTipo(value)}>
+                                <SelectTrigger className="bg-background">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent className="bg-popover">
+                                  <SelectItem value="receita">
+                                    <span className="flex items-center gap-2 text-income">
+                                      <TrendingUp className="h-4 w-4" />
+                                      Receita
+                                    </span>
+                                  </SelectItem>
+                                  <SelectItem value="despesa">
+                                    <span className="flex items-center gap-2 text-expense">
+                                      <TrendingDown className="h-4 w-4" />
+                                      Despesa
+                                    </span>
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <DialogFooter>
+                              <Button type="submit" disabled={novaCategoriaSubmitting}>
+                                {novaCategoriaSubmitting ? (
+                                  <>
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    Salvando...
+                                  </>
+                                ) : (
+                                  'Criar'
+                                )}
+                              </Button>
+                            </DialogFooter>
+                          </form>
+                        </DialogContent>
+                      </Dialog>
+                    </div>
                     {categorias.length === 0 && (
                       <p className="text-sm text-muted-foreground">
-                        Nenhuma categoria cadastrada. Crie uma primeiro.
+                        Nenhuma categoria cadastrada. Clique no + para criar.
                       </p>
                     )}
                   </div>
