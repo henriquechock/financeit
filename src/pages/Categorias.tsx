@@ -10,7 +10,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Tag, TrendingUp, TrendingDown, Loader2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Tag, TrendingUp, TrendingDown, Loader2, Target } from 'lucide-react';
+import { OrcamentoDialog } from '@/components/OrcamentoDialog';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface Categoria {
   id: string;
@@ -26,6 +28,8 @@ export default function Categorias() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingCategoria, setEditingCategoria] = useState<Categoria | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [orcamentoDialogOpen, setOrcamentoDialogOpen] = useState(false);
+  const [selectedCategoria, setSelectedCategoria] = useState<Categoria | null>(null);
 
   // Form state
   const [nome, setNome] = useState('');
@@ -128,6 +132,11 @@ export default function Categorias() {
     setNome('');
     setTipo('despesa');
     setEditingCategoria(null);
+  };
+
+  const handleOrcamento = (categoria: Categoria) => {
+    setSelectedCategoria(categoria);
+    setOrcamentoDialogOpen(true);
   };
 
   const categoriasReceita = categorias.filter((c) => c.tipo === 'receita');
@@ -235,6 +244,14 @@ export default function Categorias() {
                         <span className="font-medium text-foreground">{cat.nome}</span>
                       </div>
                       <div className="flex gap-1">
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button variant="ghost" size="icon" onClick={() => handleOrcamento(cat)}>
+                              <Target className="h-4 w-4 text-primary" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>Definir orçamento</TooltipContent>
+                        </Tooltip>
                         <Button variant="ghost" size="icon" onClick={() => handleEdit(cat)}>
                           <Pencil className="h-4 w-4" />
                         </Button>
@@ -299,6 +316,14 @@ export default function Categorias() {
                         <span className="font-medium text-foreground">{cat.nome}</span>
                       </div>
                       <div className="flex gap-1">
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button variant="ghost" size="icon" onClick={() => handleOrcamento(cat)}>
+                              <Target className="h-4 w-4 text-primary" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>Definir orçamento</TooltipContent>
+                        </Tooltip>
                         <Button variant="ghost" size="icon" onClick={() => handleEdit(cat)}>
                           <Pencil className="h-4 w-4" />
                         </Button>
@@ -338,6 +363,16 @@ export default function Categorias() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Orçamento Dialog */}
+        {selectedCategoria && (
+          <OrcamentoDialog
+            open={orcamentoDialogOpen}
+            onOpenChange={setOrcamentoDialogOpen}
+            categoriaId={selectedCategoria.id}
+            categoriaNome={selectedCategoria.nome}
+          />
+        )}
       </div>
     </AppLayout>
   );

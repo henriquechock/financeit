@@ -133,6 +133,47 @@ export type Database = {
         }
         Relationships: []
       }
+      projecoes: {
+        Row: {
+          ano: number
+          categoria_id: string
+          criado_em: string
+          id: string
+          mes: number
+          updated_at: string
+          usuario_id: string
+          valor_projetado: number
+        }
+        Insert: {
+          ano: number
+          categoria_id: string
+          criado_em?: string
+          id?: string
+          mes: number
+          updated_at?: string
+          usuario_id: string
+          valor_projetado?: number
+        }
+        Update: {
+          ano?: number
+          categoria_id?: string
+          criado_em?: string
+          id?: string
+          mes?: number
+          updated_at?: string
+          usuario_id?: string
+          valor_projetado?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "projecoes_categoria_id_fkey"
+            columns: ["categoria_id"]
+            isOneToOne: false
+            referencedRelation: "categorias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
