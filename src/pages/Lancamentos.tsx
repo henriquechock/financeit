@@ -154,18 +154,6 @@ export default function Lancamentos() {
     }
   };
 
-  const fetchCategorias = async () => {
-    const { data, error } = await supabase
-      .from('categorias')
-      .select('*')
-      .eq('usuario_id', user?.id)
-      .order('nome');
-
-    if (!error && data) {
-      setCategorias(data);
-    }
-  };
-
   const getSelectedCategoria = () => {
     return categorias.find((c) => c.id === formData.categoria_id);
   };
@@ -314,14 +302,6 @@ export default function Lancamentos() {
       toast.success('Lançamento excluído!');
       fetchLancamentos();
       fetchCartoes();
-    }
-  };
-
-    if (error) {
-      toast.error('Erro ao excluir lançamento');
-    } else {
-      toast.success('Lançamento excluído!');
-      fetchLancamentos();
     }
   };
 
