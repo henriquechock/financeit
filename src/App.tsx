@@ -11,6 +11,7 @@ import Lancamentos from "./pages/Lancamentos";
 import Categorias from "./pages/Categorias";
 import Relatorios from "./pages/Relatorios";
 import Orcamento from "./pages/Orcamento";
+import Cartoes from "./pages/Cartoes";
 import Admin from "./pages/Admin";
 import AdminUsuarios from "./pages/AdminUsuarios";
 import Obrigado from "./pages/Obrigado";
@@ -33,6 +34,7 @@ const App = () => (
             <Route path="/categorias" element={<Categorias />} />
             <Route path="/relatorios" element={<Relatorios />} />
             <Route path="/orcamento" element={<Orcamento />} />
+            <Route path="/cartoes" element={<Cartoes />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/admin/usuarios" element={<AdminUsuarios />} />
             <Route path="/obrigado" element={<Obrigado />} />

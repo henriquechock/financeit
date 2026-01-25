@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      cartoes_credito: {
+        Row: {
+          ativo: boolean
+          cor: string | null
+          criado_em: string
+          dia_fechamento: number
+          id: string
+          limite_total: number
+          nome: string
+          updated_at: string
+          usuario_id: string
+          valor_gasto_fatura: number
+        }
+        Insert: {
+          ativo?: boolean
+          cor?: string | null
+          criado_em?: string
+          dia_fechamento: number
+          id?: string
+          limite_total?: number
+          nome: string
+          updated_at?: string
+          usuario_id: string
+          valor_gasto_fatura?: number
+        }
+        Update: {
+          ativo?: boolean
+          cor?: string | null
+          criado_em?: string
+          dia_fechamento?: number
+          id?: string
+          limite_total?: number
+          nome?: string
+          updated_at?: string
+          usuario_id?: string
+          valor_gasto_fatura?: number
+        }
+        Relationships: []
+      }
       categorias: {
         Row: {
           criado_em: string

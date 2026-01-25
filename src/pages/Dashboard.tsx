@@ -19,6 +19,7 @@ import { ptBR } from 'date-fns/locale';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Metodo503020Card } from '@/components/Metodo503020Card';
 import { OrcamentoCard } from '@/components/OrcamentoCard';
+import { CartaoCreditoCard } from '@/components/CartaoCreditoCard';
 import { parseLocalDate } from '@/lib/utils';
 
 interface Lancamento {
@@ -103,7 +104,13 @@ export default function Dashboard() {
       .filter((l) => l.tipo === 'despesa' && l.categorias?.natureza !== 'fixa')
       .reduce((acc, l) => acc + Number(l.valor), 0);
 
-    return { receitas, despesas, saldo, despesasFixas, despesasVariaveis };
+    // Gastos de hoje para o cartão de crédito
+    const hoje = new Date().toISOString().split('T')[0];
+    const gastosHoje = lancamentos
+      .filter((l) => l.tipo === 'despesa' && l.data === hoje)
+      .reduce((acc, l) => acc + Number(l.valor), 0);
+
+    return { receitas, despesas, saldo, despesasFixas, despesasVariaveis, gastosHoje };
   }, [lancamentos]);
 
   const chartData = useMemo(() => {
@@ -279,8 +286,8 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        {/* Cards 50-30-20 e Orçamento */}
-        <div className="grid gap-6 md:grid-cols-2">
+        {/* Cards 50-30-20, Orçamento e Cartão de Crédito */}
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           <Metodo503020Card 
             month={selectedMonth} 
             year={selectedYear} 
@@ -291,6 +298,7 @@ export default function Dashboard() {
             year={selectedYear} 
             lancamentos={lancamentos}
           />
+          <CartaoCreditoCard gastosHoje={stats.gastosHoje} />
         </div>
 
         {/* Charts */}
