@@ -10,7 +10,9 @@ import {
   Wallet, 
   ArrowUpRight, 
   ArrowDownRight,
-  Calendar
+  Calendar,
+  Repeat,
+  Activity
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -23,7 +25,12 @@ interface Lancamento {
   data: string;
   descricao: string | null;
   categoria_id: string | null;
-  categorias: { nome: string } | null;
+  categorias: { nome: string; natureza: string } | null;
+}
+
+interface Categoria {
+  id: string;
+  natureza: string;
 }
 
 const MONTHS = [
@@ -69,7 +76,7 @@ export default function Dashboard() {
 
     const { data, error } = await supabase
       .from('lancamentos')
-      .select('*, categorias(nome)')
+      .select('*, categorias(nome, natureza)')
       .eq('usuario_id', user?.id)
       .gte('data', startDate.toISOString().split('T')[0])
       .lte('data', endDate.toISOString().split('T')[0])
@@ -90,7 +97,15 @@ export default function Dashboard() {
       .reduce((acc, l) => acc + Number(l.valor), 0);
     const saldo = receitas - despesas;
 
-    return { receitas, despesas, saldo };
+    // Despesas fixas vs variáveis
+    const despesasFixas = lancamentos
+      .filter((l) => l.tipo === 'despesa' && l.categorias?.natureza === 'fixa')
+      .reduce((acc, l) => acc + Number(l.valor), 0);
+    const despesasVariaveis = lancamentos
+      .filter((l) => l.tipo === 'despesa' && l.categorias?.natureza !== 'fixa')
+      .reduce((acc, l) => acc + Number(l.valor), 0);
+
+    return { receitas, despesas, saldo, despesasFixas, despesasVariaveis };
   }, [lancamentos]);
 
   const chartData = useMemo(() => {
@@ -171,7 +186,7 @@ export default function Dashboard() {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <Card className="stat-card stat-card-income animate-slide-up">
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
@@ -216,6 +231,51 @@ export default function Dashboard() {
                 <div className={`flex h-12 w-12 items-center justify-center rounded-full ${stats.saldo >= 0 ? 'bg-income/10' : 'bg-expense/10'}`}>
                   <Wallet className={`h-6 w-6 ${stats.saldo >= 0 ? 'text-income' : 'text-expense'}`} />
                 </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Card Fixas vs Variáveis */}
+          <Card className="stat-card animate-slide-up" style={{ animationDelay: '0.25s' }}>
+            <CardContent className="p-6">
+              <div className="space-y-3">
+                <p className="text-sm font-medium text-muted-foreground">Despesas por Natureza</p>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10">
+                      <Repeat className="h-4 w-4 text-primary" />
+                    </div>
+                    <span className="text-sm text-muted-foreground">Fixas</span>
+                  </div>
+                  <span className="font-semibold text-foreground">{formatCurrency(stats.despesasFixas)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted">
+                      <Activity className="h-4 w-4 text-muted-foreground" />
+                    </div>
+                    <span className="text-sm text-muted-foreground">Variáveis</span>
+                  </div>
+                  <span className="font-semibold text-foreground">{formatCurrency(stats.despesasVariaveis)}</span>
+                </div>
+                {stats.despesas > 0 && (
+                  <div className="pt-2 border-t border-border">
+                    <div className="flex h-2 rounded-full overflow-hidden bg-muted">
+                      <div 
+                        className="bg-primary transition-all duration-500" 
+                        style={{ width: `${(stats.despesasFixas / stats.despesas) * 100}%` }}
+                      />
+                      <div 
+                        className="bg-muted-foreground/30 transition-all duration-500" 
+                        style={{ width: `${(stats.despesasVariaveis / stats.despesas) * 100}%` }}
+                      />
+                    </div>
+                    <div className="flex justify-between text-xs text-muted-foreground mt-1">
+                      <span>{((stats.despesasFixas / stats.despesas) * 100).toFixed(0)}% fixas</span>
+                      <span>{((stats.despesasVariaveis / stats.despesas) * 100).toFixed(0)}% variáveis</span>
+                    </div>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
