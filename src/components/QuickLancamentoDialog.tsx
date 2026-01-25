@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { Loader2, CreditCard } from 'lucide-react';
+import { Loader2, CreditCard, Repeat } from 'lucide-react';
 import { format, addMonths } from 'date-fns';
 import { parseLocalDate } from '@/lib/utils';
 
@@ -32,6 +32,8 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
   const [submitting, setSubmitting] = useState(false);
   const [parcelado, setParcelado] = useState(false);
   const [numeroParcelas, setNumeroParcelas] = useState(2);
+  const [despesaFixa, setDespesaFixa] = useState(false);
+  const [mesesFixo, setMesesFixo] = useState(12);
   const [formData, setFormData] = useState({
     categoria_id: '',
     valor: '',
@@ -55,6 +57,8 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
       });
       setParcelado(false);
       setNumeroParcelas(2);
+      setDespesaFixa(false);
+      setMesesFixo(12);
     }
   }, [open]);
 
@@ -87,6 +91,11 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
 
     if (parcelado && (numeroParcelas < 2 || numeroParcelas > 48)) {
       toast.error('Número de parcelas deve ser entre 2 e 48');
+      return;
+    }
+
+    if (despesaFixa && (mesesFixo < 2 || mesesFixo > 24)) {
+      toast.error('Número de meses deve ser entre 2 e 24');
       return;
     }
 
@@ -125,6 +134,30 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
         if (error) throw error;
 
         toast.success(`${numeroParcelas} parcelas criadas com sucesso!`);
+      } else if (despesaFixa && tipo === 'despesa') {
+        // Criar lançamentos fixos/recorrentes (mesmo valor todos os meses)
+        const dataBase = parseLocalDate(formData.data);
+        const descricaoBase = formData.descricao || '';
+        
+        const lancamentos = Array.from({ length: mesesFixo }, (_, i) => {
+          const dataLancamento = addMonths(dataBase, i);
+          return {
+            usuario_id: user?.id,
+            categoria_id: formData.categoria_id,
+            tipo,
+            valor: valorTotal,
+            data: format(dataLancamento, 'yyyy-MM-dd'),
+            descricao: descricaoBase || null,
+          };
+        });
+
+        const { error } = await supabase
+          .from('lancamentos')
+          .insert(lancamentos);
+
+        if (error) throw error;
+
+        toast.success(`Despesa fixa criada para ${mesesFixo} meses!`);
       } else {
         // Lançamento único
         const { error } = await supabase
@@ -221,48 +254,107 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
           {/* Parcelamento - apenas para despesas */}
           {tipo === 'despesa' && (
             <div className="space-y-3 p-3 rounded-lg border bg-muted/30">
+              {/* Despesa Fixa */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <CreditCard className="h-4 w-4 text-primary" />
-                  <Label htmlFor="parcelado" className="cursor-pointer font-medium">
-                    Parcelado no cartão
+                  <Repeat className="h-4 w-4 text-primary" />
+                  <Label htmlFor="despesaFixa" className="cursor-pointer font-medium">
+                    Despesa fixa mensal
                   </Label>
                 </div>
                 <Switch
-                  id="parcelado"
-                  checked={parcelado}
-                  onCheckedChange={setParcelado}
+                  id="despesaFixa"
+                  checked={despesaFixa}
+                  onCheckedChange={(checked) => {
+                    setDespesaFixa(checked);
+                    if (checked) setParcelado(false);
+                  }}
                 />
               </div>
 
-              {parcelado && (
+              {despesaFixa && (
                 <div className="space-y-3 pt-2 border-t">
+                  <p className="text-xs text-muted-foreground">
+                    Para gastos recorrentes como aluguel, água, luz, internet...
+                  </p>
                   <div className="space-y-2">
-                    <Label>Número de parcelas</Label>
+                    <Label>Repetir por quantos meses?</Label>
                     <Select 
-                      value={numeroParcelas.toString()} 
-                      onValueChange={(value) => setNumeroParcelas(parseInt(value))}
+                      value={mesesFixo.toString()} 
+                      onValueChange={(value) => setMesesFixo(parseInt(value))}
                     >
                       <SelectTrigger className="bg-background">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="bg-popover max-h-48">
-                        {Array.from({ length: 47 }, (_, i) => i + 2).map((num) => (
+                        {Array.from({ length: 23 }, (_, i) => i + 2).map((num) => (
                           <SelectItem key={num} value={num.toString()}>
-                            {num}x
+                            {num} meses
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
 
-                  {valorParcela > 0 && (
+                  {formData.valor && parseFloat(formData.valor) > 0 && (
                     <div className="text-sm text-muted-foreground bg-background p-2 rounded">
-                      <span className="font-medium text-foreground">{numeroParcelas}x</span> de{' '}
-                      <span className="font-semibold text-primary">{formatCurrency(valorParcela)}</span>
+                      <span className="font-semibold text-primary">{formatCurrency(parseFloat(formData.valor))}</span>{' '}
+                      por mês durante{' '}
+                      <span className="font-medium text-foreground">{mesesFixo} meses</span>
+                      <br />
+                      <span className="text-xs">Total: {formatCurrency(parseFloat(formData.valor) * mesesFixo)}</span>
                     </div>
                   )}
                 </div>
+              )}
+
+              {/* Parcelado no cartão */}
+              {!despesaFixa && (
+                <>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <CreditCard className="h-4 w-4 text-primary" />
+                      <Label htmlFor="parcelado" className="cursor-pointer font-medium">
+                        Parcelado no cartão
+                      </Label>
+                    </div>
+                    <Switch
+                      id="parcelado"
+                      checked={parcelado}
+                      onCheckedChange={setParcelado}
+                    />
+                  </div>
+
+                  {parcelado && (
+                    <div className="space-y-3 pt-2 border-t">
+                      <div className="space-y-2">
+                        <Label>Número de parcelas</Label>
+                        <Select 
+                          value={numeroParcelas.toString()} 
+                          onValueChange={(value) => setNumeroParcelas(parseInt(value))}
+                        >
+                          <SelectTrigger className="bg-background">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent className="bg-popover max-h-48">
+                            {Array.from({ length: 47 }, (_, i) => i + 2).map((num) => (
+                              <SelectItem key={num} value={num.toString()}>
+                                {num}x
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {valorParcela > 0 && (
+                        <div className="text-sm text-muted-foreground bg-background p-2 rounded">
+                          <span className="font-medium text-foreground">{numeroParcelas}x</span> de{' '}
+                          <span className="font-semibold text-primary">{formatCurrency(valorParcela)}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}
@@ -281,10 +373,14 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
               {submitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {parcelado ? 'Criando parcelas...' : 'Salvando...'}
+                  {despesaFixa ? 'Criando lançamentos...' : parcelado ? 'Criando parcelas...' : 'Salvando...'}
                 </>
+              ) : despesaFixa ? (
+                `Criar para ${mesesFixo} meses`
+              ) : parcelado ? (
+                `Criar ${numeroParcelas} parcelas`
               ) : (
-                parcelado ? `Criar ${numeroParcelas} parcelas` : 'Criar'
+                'Criar'
               )}
             </Button>
           </DialogFooter>
