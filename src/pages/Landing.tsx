@@ -18,7 +18,14 @@ import {
   Lock,
   ShieldCheck,
   CreditCard,
-  BadgeCheck
+  BadgeCheck,
+  PieChart,
+  Brain,
+  Search,
+  CheckSquare,
+  Settings,
+  Target,
+  Repeat
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { AnimatedSection } from "@/hooks/useScrollAnimation";
@@ -103,14 +110,44 @@ const Landing = () => {
       description: "Gráficos claros e intuitivos para visualizar suas finanças"
     },
     {
-      icon: Wallet,
-      title: "Controle Total",
-      description: "Gerencie receitas e despesas de forma simples"
+      icon: PieChart,
+      title: "Método 50-30-20",
+      description: "Sistema comprovado: 50% Necessidades, 30% Desejos, 20% Poupança"
     },
     {
-      icon: FolderOpen,
-      title: "Categorias Personalizadas",
-      description: "Organize seus gastos do seu jeito"
+      icon: Brain,
+      title: "Categorização com IA",
+      description: "Inteligência artificial classifica suas categorias automaticamente"
+    },
+    {
+      icon: CreditCard,
+      title: "Gestão de Cartões",
+      description: "Controle limites, faturas e gastos de cada cartão de crédito"
+    },
+    {
+      icon: Search,
+      title: "Filtros Avançados",
+      description: "Pesquise por valor, descrição, categoria ou tipo de despesa"
+    },
+    {
+      icon: CheckSquare,
+      title: "Edição em Massa",
+      description: "Selecione múltiplos lançamentos e edite de uma só vez"
+    },
+    {
+      icon: Wallet,
+      title: "Métodos de Pagamento",
+      description: "Vincule transações a PIX, Débito ou Crédito automaticamente"
+    },
+    {
+      icon: Target,
+      title: "Orçamento Inteligente",
+      description: "Compare Ideal vs Orçado vs Realizado com gráficos evolutivos"
+    },
+    {
+      icon: Settings,
+      title: "Renda Configurável",
+      description: "Use receitas reais ou defina renda fixa para projeções precisas"
     },
     {
       icon: FileText,
@@ -118,14 +155,14 @@ const Landing = () => {
       description: "Relatórios profissionais como de uma empresa"
     },
     {
+      icon: Repeat,
+      title: "Despesas Recorrentes",
+      description: "Cadastre despesas fixas e replique para meses futuros"
+    },
+    {
       icon: Smartphone,
       title: "Funciona no Celular",
       description: "Acesse de qualquer lugar, a qualquer momento"
-    },
-    {
-      icon: Zap,
-      title: "Lançamento Rápido",
-      description: "Adicione transações com apenas 1 clique"
     }
   ];
 
@@ -139,9 +176,15 @@ const Landing = () => {
   const included = [
     "Acesso vitalício ao sistema",
     "Dashboard com gráficos em tempo real",
-    "Controle ilimitado de receitas e despesas",
-    "Categorias personalizáveis",
+    "Método 50-30-20 com IA integrada",
+    "Gestão completa de cartões de crédito",
+    "Filtros avançados e edição em massa",
+    "Controle de métodos de pagamento (PIX, Débito, Crédito)",
+    "Orçamento inteligente com comparativos",
+    "Categorias com classificação automática",
+    "Despesas recorrentes e fixas",
     "Relatórios DRE profissionais",
+    "Renda configurável (fixa ou variável)",
     "Acesso via celular (PWA)",
     "Atualizações futuras gratuitas",
     "Suporte por e-mail"
@@ -330,12 +373,16 @@ const Landing = () => {
               <tbody>
                 {[
                   { feature: "Fácil de usar", financeapp: true, planilhas: false, outros: false, contador: true },
+                  { feature: "Método 50-30-20 com IA", financeapp: true, planilhas: false, outros: false, contador: false },
+                  { feature: "Gestão de cartões de crédito", financeapp: true, planilhas: false, outros: true, contador: false },
+                  { feature: "Filtros avançados e edição em massa", financeapp: true, planilhas: false, outros: false, contador: false },
+                  { feature: "Controle de métodos de pagamento", financeapp: true, planilhas: false, outros: true, contador: false },
                   { feature: "Dashboard visual", financeapp: true, planilhas: false, outros: true, contador: false },
                   { feature: "Relatórios DRE", financeapp: true, planilhas: false, outros: false, contador: true },
+                  { feature: "Orçamento com comparativos", financeapp: true, planilhas: false, outros: false, contador: true },
                   { feature: "Acesso no celular", financeapp: true, planilhas: false, outros: true, contador: false },
                   { feature: "Pagamento único", financeapp: true, planilhas: true, outros: false, contador: false },
                   { feature: "Sem mensalidades", financeapp: true, planilhas: true, outros: false, contador: false },
-                  { feature: "Categorias personalizadas", financeapp: true, planilhas: true, outros: true, contador: false },
                   { feature: "Atualizações gratuitas", financeapp: true, planilhas: false, outros: false, contador: false },
                 ].map((row, index) => (
                   <tr key={index} className={index % 2 === 0 ? "bg-muted/30" : ""}>
