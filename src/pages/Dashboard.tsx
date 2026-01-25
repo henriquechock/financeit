@@ -19,6 +19,7 @@ import { ptBR } from 'date-fns/locale';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Metodo503020Card } from '@/components/Metodo503020Card';
 import { OrcamentoCard } from '@/components/OrcamentoCard';
+import { parseLocalDate } from '@/lib/utils';
 
 interface Lancamento {
   id: string;
@@ -394,7 +395,7 @@ export default function Dashboard() {
                           {lancamento.categorias?.nome || 'Sem categoria'}
                         </p>
                         <p className="text-sm text-muted-foreground">
-                          {lancamento.descricao || format(new Date(lancamento.data), "dd 'de' MMMM", { locale: ptBR })}
+                          {lancamento.descricao || format(parseLocalDate(lancamento.data), "dd 'de' MMMM", { locale: ptBR })}
                         </p>
                       </div>
                     </div>
@@ -405,7 +406,7 @@ export default function Dashboard() {
                         {lancamento.tipo === 'receita' ? '+' : '-'} {formatCurrency(Number(lancamento.valor))}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {format(new Date(lancamento.data), 'dd/MM/yyyy')}
+                        {format(parseLocalDate(lancamento.data), 'dd/MM/yyyy')}
                       </p>
                     </div>
                   </div>
