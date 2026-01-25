@@ -13,7 +13,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, ArrowUpRight, ArrowDownRight, Calendar, Loader2, TrendingUp, TrendingDown, Check, ChevronsUpDown, Search, X, Repeat, CreditCard, Wallet, Smartphone } from 'lucide-react';
+import { Plus, Pencil, Trash2, ArrowUpRight, ArrowDownRight, Calendar, Loader2, TrendingUp, TrendingDown, Check, ChevronsUpDown, Search, X, Repeat, CreditCard, Wallet, Smartphone, CheckSquare, Square } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
 import { EditarGrupoRecorrenteDialog } from '@/components/EditarGrupoRecorrenteDialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Switch } from '@/components/ui/switch';
@@ -87,6 +88,14 @@ export default function Lancamentos() {
   const [gastoCartao, setGastoCartao] = useState(false);
   const [cartaoSelecionado, setCartaoSelecionado] = useState('');
   const [metodoPagamento, setMetodoPagamento] = useState<'pix' | 'debito' | 'credito' | ''>('');
+  
+  // Bulk edit mode
+  const [modoSelecao, setModoSelecao] = useState(false);
+  const [selecionados, setSelecionados] = useState<string[]>([]);
+  const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
+  const [bulkMetodo, setBulkMetodo] = useState<'pix' | 'debito' | 'credito'>('pix');
+  const [bulkCartao, setBulkCartao] = useState('');
+  const [bulkSubmitting, setBulkSubmitting] = useState(false);
   
   // Nova categoria dialog
   const [novaCategoriaOpen, setNovaCategoriaOpen] = useState(false);
@@ -377,6 +386,106 @@ export default function Lancamentos() {
     const categoria = (lancamento.categorias?.nome || '').toLowerCase();
     return valorFormatado.includes(search) || valorNumerico.includes(search) || descricao.includes(search) || categoria.includes(search);
   });
+
+  // Despesas filtradas que podem ser selecionadas (apenas despesas)
+  const despesasParaSelecao = filteredLancamentos.filter(l => l.tipo === 'despesa');
+  const todosDespesasSelecionados = despesasParaSelecao.length > 0 && despesasParaSelecao.every(l => selecionados.includes(l.id));
+
+  const toggleSelecionado = (id: string) => {
+    setSelecionados(prev => 
+      prev.includes(id) 
+        ? prev.filter(x => x !== id) 
+        : [...prev, id]
+    );
+  };
+
+  const toggleTodosSelecionados = () => {
+    if (todosDespesasSelecionados) {
+      setSelecionados([]);
+    } else {
+      setSelecionados(despesasParaSelecao.map(l => l.id));
+    }
+  };
+
+  const cancelarSelecao = () => {
+    setModoSelecao(false);
+    setSelecionados([]);
+  };
+
+  const aplicarMetodoEmMassa = async () => {
+    if (selecionados.length === 0) {
+      toast.error('Selecione pelo menos um lançamento');
+      return;
+    }
+
+    if (bulkMetodo === 'credito' && !bulkCartao) {
+      toast.error('Selecione um cartão de crédito');
+      return;
+    }
+
+    setBulkSubmitting(true);
+
+    try {
+      const updates: { metodo_pagamento: string; cartao_id: string | null } = {
+        metodo_pagamento: bulkMetodo,
+        cartao_id: bulkMetodo === 'credito' ? bulkCartao : null
+      };
+
+      // Buscar lançamentos selecionados para ajustar cartões
+      const lancamentosSelecionados = lancamentos.filter(l => selecionados.includes(l.id));
+
+      // Decrementar valores dos cartões antigos
+      const cartoesAntigos: Record<string, number> = {};
+      for (const lanc of lancamentosSelecionados) {
+        if (lanc.cartao_id) {
+          cartoesAntigos[lanc.cartao_id] = (cartoesAntigos[lanc.cartao_id] || 0) + Number(lanc.valor);
+        }
+      }
+
+      for (const [cartaoId, valorTotal] of Object.entries(cartoesAntigos)) {
+        const cartao = cartoes.find(c => c.id === cartaoId);
+        if (cartao) {
+          await supabase
+            .from('cartoes_credito')
+            .update({ valor_gasto_fatura: Math.max(0, Number(cartao.valor_gasto_fatura) - valorTotal) })
+            .eq('id', cartaoId);
+        }
+      }
+
+      // Se o novo método é crédito, incrementar valor no novo cartão
+      if (bulkMetodo === 'credito' && bulkCartao) {
+        const valorTotalNovo = lancamentosSelecionados.reduce((sum, l) => sum + Number(l.valor), 0);
+        const cartaoNovo = cartoes.find(c => c.id === bulkCartao);
+        if (cartaoNovo) {
+          await supabase
+            .from('cartoes_credito')
+            .update({ valor_gasto_fatura: Number(cartaoNovo.valor_gasto_fatura) + valorTotalNovo })
+            .eq('id', bulkCartao);
+        }
+      }
+
+      // Atualizar todos os lançamentos
+      const { error } = await supabase
+        .from('lancamentos')
+        .update(updates)
+        .in('id', selecionados);
+
+      if (error) throw error;
+
+      toast.success(`${selecionados.length} lançamentos atualizados!`);
+      setBulkDialogOpen(false);
+      setSelecionados([]);
+      setModoSelecao(false);
+      setBulkMetodo('pix');
+      setBulkCartao('');
+      fetchLancamentos();
+      fetchCartoes();
+    } catch (error) {
+      toast.error('Erro ao atualizar lançamentos');
+    } finally {
+      setBulkSubmitting(false);
+    }
+  };
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', {
@@ -716,10 +825,56 @@ export default function Lancamentos() {
 
         {/* Lancamentos List */}
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
             <CardTitle className="font-display">
               {MONTHS.find((m) => m.value === selectedMonth)?.label} de {selectedYear}
             </CardTitle>
+            
+            {/* Bulk selection controls */}
+            {modoSelecao ? (
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={toggleTodosSelecionados}
+                  className="text-sm"
+                >
+                  {todosDespesasSelecionados ? (
+                    <><CheckSquare className="h-4 w-4 mr-1" /> Desmarcar todos</>
+                  ) : (
+                    <><Square className="h-4 w-4 mr-1" /> Selecionar todos</>
+                  )}
+                </Button>
+                {selecionados.length > 0 && (
+                  <span className="text-sm text-muted-foreground">
+                    {selecionados.length} selecionado{selecionados.length > 1 ? 's' : ''}
+                  </span>
+                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={cancelarSelecao}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={selecionados.length === 0}
+                  onClick={() => setBulkDialogOpen(true)}
+                >
+                  Definir Método
+                </Button>
+              </div>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setModoSelecao(true)}
+              >
+                <CheckSquare className="h-4 w-4 mr-2" />
+                Selecionar
+              </Button>
+            )}
           </CardHeader>
           <CardContent>
             {loading ? (
@@ -733,10 +888,23 @@ export default function Lancamentos() {
                     key={lancamento.id}
                     className={cn(
                       "flex items-center justify-between p-4 rounded-lg bg-muted/50 hover:bg-muted transition-colors",
-                      lancamento.grupo_recorrente_id && "border-l-4 border-l-primary/50"
+                      lancamento.grupo_recorrente_id && "border-l-4 border-l-primary/50",
+                      modoSelecao && selecionados.includes(lancamento.id) && "ring-2 ring-primary bg-primary/5"
                     )}
                   >
                     <div className="flex items-center gap-4">
+                      {/* Checkbox para seleção - apenas despesas */}
+                      {modoSelecao && lancamento.tipo === 'despesa' && (
+                        <Checkbox
+                          checked={selecionados.includes(lancamento.id)}
+                          onCheckedChange={() => toggleSelecionado(lancamento.id)}
+                          className="h-5 w-5"
+                        />
+                      )}
+                      {/* Placeholder para receitas em modo seleção */}
+                      {modoSelecao && lancamento.tipo === 'receita' && (
+                        <div className="h-5 w-5" />
+                      )}
                       <div className={`flex h-10 w-10 items-center justify-center rounded-full ${
                         lancamento.tipo === 'receita' ? 'bg-income/10' : 'bg-expense/10'
                       }`}>
@@ -896,6 +1064,107 @@ export default function Lancamentos() {
           grupoId={grupoSelecionado}
           onSuccess={fetchLancamentos}
         />
+
+        {/* Dialog para edição em massa de método de pagamento */}
+        <Dialog open={bulkDialogOpen} onOpenChange={(open) => { setBulkDialogOpen(open); if (!open) { setBulkMetodo('pix'); setBulkCartao(''); } }}>
+          <DialogContent className="bg-card max-w-[95vw] sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="font-display">
+                Definir Método de Pagamento
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                {selecionados.length} lançamento{selecionados.length > 1 ? 's' : ''} selecionado{selecionados.length > 1 ? 's' : ''}
+              </p>
+
+              <div className="space-y-3">
+                <Label className="font-medium">Método de pagamento</Label>
+                <RadioGroup 
+                  value={bulkMetodo} 
+                  onValueChange={(value: 'pix' | 'debito' | 'credito') => {
+                    setBulkMetodo(value);
+                    if (value !== 'credito') {
+                      setBulkCartao('');
+                    }
+                  }}
+                  className="flex flex-col gap-3"
+                >
+                  <div className="flex items-center space-x-3 p-3 rounded-lg border hover:bg-muted/50 cursor-pointer">
+                    <RadioGroupItem value="pix" id="bulk-pix" />
+                    <Label htmlFor="bulk-pix" className="flex items-center gap-2 cursor-pointer flex-1">
+                      <Smartphone className="h-4 w-4 text-income" />
+                      <span>PIX</span>
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-3 p-3 rounded-lg border hover:bg-muted/50 cursor-pointer">
+                    <RadioGroupItem value="debito" id="bulk-debito" />
+                    <Label htmlFor="bulk-debito" className="flex items-center gap-2 cursor-pointer flex-1">
+                      <Wallet className="h-4 w-4 text-muted-foreground" />
+                      <span>Débito</span>
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-3 p-3 rounded-lg border hover:bg-muted/50 cursor-pointer">
+                    <RadioGroupItem value="credito" id="bulk-credito" />
+                    <Label htmlFor="bulk-credito" className="flex items-center gap-2 cursor-pointer flex-1">
+                      <CreditCard className="h-4 w-4 text-primary" />
+                      <span>Crédito</span>
+                    </Label>
+                  </div>
+                </RadioGroup>
+              </div>
+
+              {/* Seleção do cartão - apenas se crédito */}
+              {bulkMetodo === 'credito' && (
+                <div className="space-y-2 pt-2 border-t">
+                  <Label>Selecione o cartão</Label>
+                  {cartoes.length > 0 ? (
+                    <Select value={bulkCartao} onValueChange={setBulkCartao}>
+                      <SelectTrigger className="bg-background">
+                        <SelectValue placeholder="Escolha um cartão" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-popover">
+                        {cartoes.map((cartao) => (
+                          <SelectItem key={cartao.id} value={cartao.id}>
+                            <span className="flex items-center gap-2">
+                              <span 
+                                className="w-3 h-3 rounded-full" 
+                                style={{ backgroundColor: cartao.cor || 'hsl(var(--primary))' }} 
+                              />
+                              {cartao.nome}
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      Nenhum cartão cadastrado. Cadastre um cartão primeiro.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setBulkDialogOpen(false)}>
+                Cancelar
+              </Button>
+              <Button 
+                onClick={aplicarMetodoEmMassa} 
+                disabled={bulkSubmitting || (bulkMetodo === 'credito' && !bulkCartao)}
+              >
+                {bulkSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Aplicando...
+                  </>
+                ) : (
+                  'Aplicar'
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </AppLayout>
   );
