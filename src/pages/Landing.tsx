@@ -25,7 +25,10 @@ import {
   CheckSquare,
   Settings,
   Target,
-  Repeat
+  Repeat,
+  Home,
+  ShoppingBag,
+  PiggyBank
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { AnimatedSection } from "@/hooks/useScrollAnimation";
@@ -295,6 +298,106 @@ const Landing = () => {
             <p className="text-xl text-muted-foreground mt-2">
               Então o FinanceApp foi feito para você!
             </p>
+          </div>
+        </div>
+      </AnimatedSection>
+
+      {/* Método 50-30-20 Section */}
+      <AnimatedSection className="py-16 md:py-24 bg-gradient-to-b from-background to-muted/30">
+        <div className="max-w-5xl mx-auto px-4">
+          <div className="text-center mb-12">
+            <div className="inline-block px-4 py-2 bg-primary/10 rounded-full text-primary text-sm font-medium mb-4">
+              ✨ Método Comprovado Mundialmente
+            </div>
+            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+              O Segredo dos Financeiramente Organizados
+            </h2>
+            <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+              O Método 50-30-20 é a fórmula mais simples e eficaz para 
+              distribuir sua renda e nunca mais ficar no vermelho
+            </p>
+          </div>
+          
+          {/* Cards dos 3 grupos */}
+          <div className="grid md:grid-cols-3 gap-6 mb-10">
+            {/* Card Necessidades */}
+            <div className="relative group">
+              <div className="absolute -inset-1 bg-gradient-to-r from-blue-500 to-blue-600 rounded-2xl blur opacity-25 group-hover:opacity-40 transition duration-300" />
+              <Card className="relative h-full border-0 bg-card shadow-lg">
+                <CardContent className="p-6 text-center">
+                  <div className="w-16 h-16 rounded-full bg-blue-500/10 flex items-center justify-center mx-auto mb-4">
+                    <Home className="h-8 w-8 text-blue-500" />
+                  </div>
+                  <div className="text-4xl font-bold text-blue-500 mb-2">50%</div>
+                  <h3 className="text-xl font-semibold text-foreground mb-3">Necessidades</h3>
+                  <p className="text-muted-foreground text-sm">
+                    Moradia, água, luz, mercado, transporte, saúde
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+            
+            {/* Card Desejos */}
+            <div className="relative group">
+              <div className="absolute -inset-1 bg-gradient-to-r from-purple-500 to-purple-600 rounded-2xl blur opacity-25 group-hover:opacity-40 transition duration-300" />
+              <Card className="relative h-full border-0 bg-card shadow-lg">
+                <CardContent className="p-6 text-center">
+                  <div className="w-16 h-16 rounded-full bg-purple-500/10 flex items-center justify-center mx-auto mb-4">
+                    <ShoppingBag className="h-8 w-8 text-purple-500" />
+                  </div>
+                  <div className="text-4xl font-bold text-purple-500 mb-2">30%</div>
+                  <h3 className="text-xl font-semibold text-foreground mb-3">Desejos</h3>
+                  <p className="text-muted-foreground text-sm">
+                    Lazer, streaming, restaurantes, viagens, hobbies
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+            
+            {/* Card Poupança */}
+            <div className="relative group">
+              <div className="absolute -inset-1 bg-gradient-to-r from-green-500 to-green-600 rounded-2xl blur opacity-25 group-hover:opacity-40 transition duration-300" />
+              <Card className="relative h-full border-0 bg-card shadow-lg">
+                <CardContent className="p-6 text-center">
+                  <div className="w-16 h-16 rounded-full bg-green-500/10 flex items-center justify-center mx-auto mb-4">
+                    <PiggyBank className="h-8 w-8 text-green-500" />
+                  </div>
+                  <div className="text-4xl font-bold text-green-500 mb-2">20%</div>
+                  <h3 className="text-xl font-semibold text-foreground mb-3">Poupança</h3>
+                  <p className="text-muted-foreground text-sm">
+                    Investimentos, reserva de emergência, objetivos
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+          
+          {/* Barra visual */}
+          <div className="bg-card rounded-2xl p-6 border border-border shadow-lg">
+            <div className="h-10 rounded-full overflow-hidden flex mb-6 shadow-inner">
+              <div className="bg-gradient-to-r from-blue-500 to-blue-600 flex items-center justify-center text-white text-sm font-bold" style={{width: '50%'}}>
+                50%
+              </div>
+              <div className="bg-gradient-to-r from-purple-500 to-purple-600 flex items-center justify-center text-white text-sm font-bold" style={{width: '30%'}}>
+                30%
+              </div>
+              <div className="bg-gradient-to-r from-green-500 to-green-600 flex items-center justify-center text-white text-sm font-bold" style={{width: '20%'}}>
+                20%
+              </div>
+            </div>
+            
+            {/* Diferencial IA */}
+            <div className="flex items-center justify-center gap-3 text-center">
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <Brain className="h-5 w-5 text-primary" />
+              </div>
+              <p className="text-foreground">
+                <span className="font-semibold">Inteligência Artificial integrada:</span>{' '}
+                <span className="text-muted-foreground">
+                  O FinanceApp classifica suas categorias automaticamente
+                </span>
+              </p>
+            </div>
           </div>
         </div>
       </AnimatedSection>
