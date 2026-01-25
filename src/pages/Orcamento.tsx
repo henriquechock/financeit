@@ -230,13 +230,15 @@ export default function Orcamento() {
   }, [ultimos6Meses, historicoProjecoes, historicoLancamentos]);
 
   const getStatusColor = (percentual: number) => {
-    if (percentual >= 100) return 'text-expense';
+    if (percentual > 100) return 'text-expense';
+    if (percentual === 100) return 'text-primary';
     if (percentual >= 80) return 'text-yellow-500';
     return 'text-income';
   };
 
   const getProgressColor = (percentual: number) => {
-    if (percentual >= 100) return 'bg-expense';
+    if (percentual > 100) return 'bg-expense';
+    if (percentual === 100) return 'bg-primary';
     if (percentual >= 80) return 'bg-yellow-500';
     return 'bg-income';
   };
