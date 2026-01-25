@@ -1,1 +1,4 @@
 project_id = "fmpzsehswnodnedohmvz"
+
+[functions.classificar-categoria]
+verify_jwt = false

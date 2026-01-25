@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Tag, TrendingUp, TrendingDown, Loader2, Target, Repeat, Activity } from 'lucide-react';
+import { Plus, Pencil, Trash2, Tag, TrendingUp, TrendingDown, Loader2, Target, Repeat, Activity, Home, ShoppingBag, PiggyBank, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { OrcamentoDialog } from '@/components/OrcamentoDialog';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -20,6 +20,7 @@ interface Categoria {
   nome: string;
   tipo: string;
   natureza: string;
+  grupo_50_30_20?: string | null;
   criado_em: string;
 }
 
@@ -37,6 +38,8 @@ export default function Categorias() {
   const [nome, setNome] = useState('');
   const [tipo, setTipo] = useState<'receita' | 'despesa'>('despesa');
   const [natureza, setNatureza] = useState<'fixa' | 'variavel'>('variavel');
+  const [grupo503020, setGrupo503020] = useState<'necessidade' | 'desejo' | 'poupanca' | null>(null);
+  const [classifying, setClassifying] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -77,7 +80,7 @@ export default function Categorias() {
     if (editingCategoria) {
       const { error } = await supabase
         .from('categorias')
-        .update({ nome: nome.trim(), tipo, natureza })
+        .update({ nome: nome.trim(), tipo, natureza, grupo_50_30_20: grupo503020 })
         .eq('id', editingCategoria.id);
 
       if (error) {
@@ -94,7 +97,8 @@ export default function Categorias() {
           usuario_id: user?.id,
           nome: nome.trim(), 
           tipo,
-          natureza 
+          natureza,
+          grupo_50_30_20: grupo503020
         });
 
       if (error) {
@@ -115,6 +119,7 @@ export default function Categorias() {
     setNome(categoria.nome);
     setTipo(categoria.tipo as 'receita' | 'despesa');
     setNatureza((categoria.natureza as 'fixa' | 'variavel') || 'variavel');
+    setGrupo503020((categoria.grupo_50_30_20 as 'necessidade' | 'desejo' | 'poupanca') || null);
     setDialogOpen(true);
   };
 
@@ -137,7 +142,75 @@ export default function Categorias() {
     setNome('');
     setTipo('despesa');
     setNatureza('variavel');
+    setGrupo503020(null);
     setEditingCategoria(null);
+  };
+
+  const classifyWithAI = async () => {
+    if (!nome.trim()) {
+      toast.error('Informe o nome da categoria primeiro');
+      return;
+    }
+    
+    setClassifying(true);
+    try {
+      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/classificar-categoria`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+        },
+        body: JSON.stringify({ nome: nome.trim() }),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Erro ao classificar');
+      }
+      
+      const data = await response.json();
+      if (data.grupo) {
+        setGrupo503020(data.grupo as 'necessidade' | 'desejo' | 'poupanca');
+        toast.success(`Classificado como: ${getGrupoLabel(data.grupo)}`);
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error('Não foi possível classificar automaticamente');
+    }
+    setClassifying(false);
+  };
+
+  const getGrupoLabel = (grupo: string | null) => {
+    switch (grupo) {
+      case 'necessidade': return 'Necessidade (50%)';
+      case 'desejo': return 'Desejo (30%)';
+      case 'poupanca': return 'Poupança (20%)';
+      default: return 'Não classificado';
+    }
+  };
+
+  const getGrupoBadge = (grupo: string | null) => {
+    switch (grupo) {
+      case 'necessidade':
+        return (
+          <Badge variant="outline" className="text-xs border-blue-500 text-blue-500">
+            <Home className="h-3 w-3 mr-1" />50%
+          </Badge>
+        );
+      case 'desejo':
+        return (
+          <Badge variant="outline" className="text-xs border-purple-500 text-purple-500">
+            <ShoppingBag className="h-3 w-3 mr-1" />30%
+          </Badge>
+        );
+      case 'poupanca':
+        return (
+          <Badge variant="outline" className="text-xs border-green-500 text-green-500">
+            <PiggyBank className="h-3 w-3 mr-1" />20%
+          </Badge>
+        );
+      default:
+        return null;
+    }
   };
 
   const handleOrcamento = (categoria: Categoria) => {
@@ -226,6 +299,63 @@ export default function Categorias() {
                     </SelectContent>
                   </Select>
                 </div>
+                {tipo === 'despesa' && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label>Classificação 50-30-20</Label>
+                      <Button 
+                        type="button" 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={classifyWithAI}
+                        disabled={classifying || !nome.trim()}
+                      >
+                        {classifying ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <>
+                            <Sparkles className="h-4 w-4 mr-1" />
+                            Auto
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                    <Select 
+                      value={grupo503020 || 'none'} 
+                      onValueChange={(value) => setGrupo503020(value === 'none' ? null : value as 'necessidade' | 'desejo' | 'poupanca')}
+                    >
+                      <SelectTrigger className="bg-background">
+                        <SelectValue placeholder="Selecione o grupo" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-popover">
+                        <SelectItem value="none">
+                          <span className="text-muted-foreground">Não classificado</span>
+                        </SelectItem>
+                        <SelectItem value="necessidade">
+                          <span className="flex items-center gap-2 text-blue-500">
+                            <Home className="h-4 w-4" />
+                            Necessidade (50%)
+                          </span>
+                        </SelectItem>
+                        <SelectItem value="desejo">
+                          <span className="flex items-center gap-2 text-purple-500">
+                            <ShoppingBag className="h-4 w-4" />
+                            Desejo (30%)
+                          </span>
+                        </SelectItem>
+                        <SelectItem value="poupanca">
+                          <span className="flex items-center gap-2 text-green-500">
+                            <PiggyBank className="h-4 w-4" />
+                            Poupança (20%)
+                          </span>
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">
+                      Clique em "Auto" para classificar automaticamente com IA
+                    </p>
+                  </div>
+                )}
                 <DialogFooter>
                   <Button type="submit" disabled={submitting}>
                     {submitting ? (
@@ -346,7 +476,7 @@ export default function Categorias() {
                       key={cat.id}
                       className="flex items-center justify-between p-3 rounded-lg bg-expense-muted hover:bg-expense/10 transition-colors"
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 flex-wrap">
                         <Tag className="h-4 w-4 text-expense" />
                         <span className="font-medium text-foreground">{cat.nome}</span>
                         <Badge variant={cat.natureza === 'fixa' ? 'default' : 'secondary'} className="text-xs">
@@ -356,6 +486,7 @@ export default function Categorias() {
                             <><Activity className="h-3 w-3 mr-1" />Variável</>
                           )}
                         </Badge>
+                        {getGrupoBadge(cat.grupo_50_30_20)}
                       </div>
                       <div className="flex gap-1">
                         <Tooltip>

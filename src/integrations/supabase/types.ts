@@ -17,6 +17,7 @@ export type Database = {
       categorias: {
         Row: {
           criado_em: string
+          grupo_50_30_20: string | null
           id: string
           natureza: string
           nome: string
@@ -25,6 +26,7 @@ export type Database = {
         }
         Insert: {
           criado_em?: string
+          grupo_50_30_20?: string | null
           id?: string
           natureza?: string
           nome: string
@@ -33,10 +35,38 @@ export type Database = {
         }
         Update: {
           criado_em?: string
+          grupo_50_30_20?: string | null
           id?: string
           natureza?: string
           nome?: string
           tipo?: string
+          usuario_id?: string
+        }
+        Relationships: []
+      }
+      configuracoes_usuario: {
+        Row: {
+          criado_em: string | null
+          id: string
+          renda_mensal_fixa: number | null
+          updated_at: string | null
+          usar_renda_fixa: boolean | null
+          usuario_id: string
+        }
+        Insert: {
+          criado_em?: string | null
+          id?: string
+          renda_mensal_fixa?: number | null
+          updated_at?: string | null
+          usar_renda_fixa?: boolean | null
+          usuario_id: string
+        }
+        Update: {
+          criado_em?: string | null
+          id?: string
+          renda_mensal_fixa?: number | null
+          updated_at?: string | null
+          usar_renda_fixa?: boolean | null
           usuario_id?: string
         }
         Relationships: []
