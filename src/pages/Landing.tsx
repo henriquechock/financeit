@@ -102,6 +102,15 @@ const SocialProofBadge = () => {
 };
 
 const Landing = () => {
+  const [rendaInput, setRendaInput] = useState('');
+  
+  const rendaCalculada = parseFloat(rendaInput.replace(/\./g, '').replace(',', '.')) || 0;
+  
+  const formatCalculatedValue = (value: number) => {
+    if (value === 0) return 'R$ 0,00';
+    return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  };
+
   const handleCTA = () => {
     window.open("https://pay.kiwify.com.br/VYieU1C", "_blank");
   };
@@ -372,16 +381,85 @@ const Landing = () => {
             </div>
           </div>
           
-          {/* Barra visual */}
+          {/* Calculadora Interativa */}
           <div className="bg-card rounded-2xl p-6 border border-border shadow-lg">
-            <div className="h-10 rounded-full overflow-hidden flex mb-6 shadow-inner">
-              <div className="bg-gradient-to-r from-blue-500 to-blue-600 flex items-center justify-center text-white text-sm font-bold" style={{width: '50%'}}>
+            <div className="text-center mb-6">
+              <h3 className="text-lg font-semibold text-foreground mb-2">
+                🧮 Calcule sua divisão ideal
+              </h3>
+              <p className="text-muted-foreground text-sm">
+                Digite sua renda mensal e veja quanto destinar para cada categoria
+              </p>
+            </div>
+            
+            {/* Input de Renda */}
+            <div className="flex justify-center mb-6">
+              <div className="relative w-full max-w-xs">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">R$</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="5.000,00"
+                  value={rendaInput}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/\D/g, '');
+                    const numValue = parseInt(value) / 100;
+                    if (!isNaN(numValue) && numValue <= 999999.99) {
+                      setRendaInput(numValue.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+                    } else if (value === '') {
+                      setRendaInput('');
+                    }
+                  }}
+                  className="w-full pl-12 pr-4 py-3 text-lg font-semibold text-center bg-muted border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                />
+              </div>
+            </div>
+            
+            {/* Resultados da divisão */}
+            <div className="grid grid-cols-3 gap-4 mb-6">
+              <div className="bg-blue-500/10 rounded-xl p-4 text-center border border-blue-500/20">
+                <div className="flex items-center justify-center gap-1 text-blue-500 mb-1">
+                  <Home className="h-4 w-4" />
+                  <span className="text-xs font-medium">50%</span>
+                </div>
+                <div className="text-lg md:text-xl font-bold text-blue-500">
+                  {formatCalculatedValue(rendaCalculada * 0.5)}
+                </div>
+                <div className="text-xs text-muted-foreground">Necessidades</div>
+              </div>
+              
+              <div className="bg-purple-500/10 rounded-xl p-4 text-center border border-purple-500/20">
+                <div className="flex items-center justify-center gap-1 text-purple-500 mb-1">
+                  <ShoppingBag className="h-4 w-4" />
+                  <span className="text-xs font-medium">30%</span>
+                </div>
+                <div className="text-lg md:text-xl font-bold text-purple-500">
+                  {formatCalculatedValue(rendaCalculada * 0.3)}
+                </div>
+                <div className="text-xs text-muted-foreground">Desejos</div>
+              </div>
+              
+              <div className="bg-green-500/10 rounded-xl p-4 text-center border border-green-500/20">
+                <div className="flex items-center justify-center gap-1 text-green-500 mb-1">
+                  <PiggyBank className="h-4 w-4" />
+                  <span className="text-xs font-medium">20%</span>
+                </div>
+                <div className="text-lg md:text-xl font-bold text-green-500">
+                  {formatCalculatedValue(rendaCalculada * 0.2)}
+                </div>
+                <div className="text-xs text-muted-foreground">Poupança</div>
+              </div>
+            </div>
+            
+            {/* Barra visual */}
+            <div className="h-8 rounded-full overflow-hidden flex mb-6 shadow-inner">
+              <div className="bg-gradient-to-r from-blue-500 to-blue-600 flex items-center justify-center text-white text-xs font-bold" style={{width: '50%'}}>
                 50%
               </div>
-              <div className="bg-gradient-to-r from-purple-500 to-purple-600 flex items-center justify-center text-white text-sm font-bold" style={{width: '30%'}}>
+              <div className="bg-gradient-to-r from-purple-500 to-purple-600 flex items-center justify-center text-white text-xs font-bold" style={{width: '30%'}}>
                 30%
               </div>
-              <div className="bg-gradient-to-r from-green-500 to-green-600 flex items-center justify-center text-white text-sm font-bold" style={{width: '20%'}}>
+              <div className="bg-gradient-to-r from-green-500 to-green-600 flex items-center justify-center text-white text-xs font-bold" style={{width: '20%'}}>
                 20%
               </div>
             </div>
@@ -391,10 +469,10 @@ const Landing = () => {
               <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
                 <Brain className="h-5 w-5 text-primary" />
               </div>
-              <p className="text-foreground">
-                <span className="font-semibold">Inteligência Artificial integrada:</span>{' '}
+              <p className="text-foreground text-sm">
+                <span className="font-semibold">IA integrada:</span>{' '}
                 <span className="text-muted-foreground">
-                  O FinanceApp classifica suas categorias automaticamente
+                  Classificamos suas categorias automaticamente
                 </span>
               </p>
             </div>
