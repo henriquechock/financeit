@@ -395,34 +395,34 @@ export default function Categorias() {
                   {categoriasReceita.map((cat) => (
                     <div
                       key={cat.id}
-                      className="flex items-center justify-between p-3 rounded-lg bg-income-muted hover:bg-income/10 transition-colors"
+                      className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 rounded-lg bg-income-muted hover:bg-income/10 transition-colors gap-2"
                     >
-                      <div className="flex items-center gap-3">
-                        <Tag className="h-4 w-4 text-income" />
-                        <span className="font-medium text-foreground">{cat.nome}</span>
-                        <Badge variant={cat.natureza === 'fixa' ? 'default' : 'secondary'} className="text-xs">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <Tag className="h-4 w-4 text-income shrink-0" />
+                        <span className="font-medium text-foreground truncate">{cat.nome}</span>
+                        <Badge variant={cat.natureza === 'fixa' ? 'default' : 'secondary'} className="text-xs shrink-0">
                           {cat.natureza === 'fixa' ? (
                             <><Repeat className="h-3 w-3 mr-1" />Fixa</>
                           ) : (
-                            <><Activity className="h-3 w-3 mr-1" />Variável</>
+                            <><Activity className="h-3 w-3 mr-1" />Var.</>
                           )}
                         </Badge>
                       </div>
-                      <div className="flex gap-1">
+                      <div className="flex gap-1 shrink-0 self-end sm:self-auto">
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Button variant="ghost" size="icon" onClick={() => handleOrcamento(cat)}>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleOrcamento(cat)}>
                               <Target className="h-4 w-4 text-primary" />
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent>Definir orçamento</TooltipContent>
                         </Tooltip>
-                        <Button variant="ghost" size="icon" onClick={() => handleEdit(cat)}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEdit(cat)}>
                           <Pencil className="h-4 w-4" />
                         </Button>
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
-                            <Button variant="ghost" size="icon">
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
                               <Trash2 className="h-4 w-4 text-expense" />
                             </Button>
                           </AlertDialogTrigger>
@@ -474,56 +474,60 @@ export default function Categorias() {
                   {categoriasDespesa.map((cat) => (
                     <div
                       key={cat.id}
-                      className="flex items-center justify-between p-3 rounded-lg bg-expense-muted hover:bg-expense/10 transition-colors"
+                      className="flex flex-col p-3 rounded-lg bg-expense-muted hover:bg-expense/10 transition-colors gap-2"
                     >
-                      <div className="flex items-center gap-3 flex-wrap">
-                        <Tag className="h-4 w-4 text-expense" />
-                        <span className="font-medium text-foreground">{cat.nome}</span>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <Tag className="h-4 w-4 text-expense shrink-0" />
+                          <span className="font-medium text-foreground truncate">{cat.nome}</span>
+                        </div>
+                        <div className="flex gap-1 shrink-0">
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleOrcamento(cat)}>
+                                <Target className="h-4 w-4 text-primary" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Definir orçamento</TooltipContent>
+                          </Tooltip>
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEdit(cat)}>
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8">
+                                <Trash2 className="h-4 w-4 text-expense" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent className="bg-card max-w-[90vw] sm:max-w-lg">
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Excluir categoria?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Esta ação não pode ser desfeita. Lançamentos vinculados ficarão sem categoria.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() => handleDelete(cat.id)}
+                                  className="bg-expense hover:bg-expense/90"
+                                >
+                                  Excluir
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 flex-wrap pl-6">
                         <Badge variant={cat.natureza === 'fixa' ? 'default' : 'secondary'} className="text-xs">
                           {cat.natureza === 'fixa' ? (
                             <><Repeat className="h-3 w-3 mr-1" />Fixa</>
                           ) : (
-                            <><Activity className="h-3 w-3 mr-1" />Variável</>
+                            <><Activity className="h-3 w-3 mr-1" />Var.</>
                           )}
                         </Badge>
                         {getGrupoBadge(cat.grupo_50_30_20)}
-                      </div>
-                      <div className="flex gap-1">
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button variant="ghost" size="icon" onClick={() => handleOrcamento(cat)}>
-                              <Target className="h-4 w-4 text-primary" />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>Definir orçamento</TooltipContent>
-                        </Tooltip>
-                        <Button variant="ghost" size="icon" onClick={() => handleEdit(cat)}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button variant="ghost" size="icon">
-                              <Trash2 className="h-4 w-4 text-expense" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent className="bg-card max-w-[90vw] sm:max-w-lg">
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Excluir categoria?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                Esta ação não pode ser desfeita. Lançamentos vinculados ficarão sem categoria.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                              <AlertDialogAction
-                                onClick={() => handleDelete(cat.id)}
-                                className="bg-expense hover:bg-expense/90"
-                              >
-                                Excluir
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
                       </div>
                     </div>
                   ))}
