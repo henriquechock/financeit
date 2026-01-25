@@ -119,6 +119,7 @@ export type Database = {
           descricao: string | null
           grupo_recorrente_id: string | null
           id: string
+          metodo_pagamento: string | null
           tipo: string
           usuario_id: string
           valor: number
@@ -131,6 +132,7 @@ export type Database = {
           descricao?: string | null
           grupo_recorrente_id?: string | null
           id?: string
+          metodo_pagamento?: string | null
           tipo: string
           usuario_id: string
           valor: number
@@ -143,6 +145,7 @@ export type Database = {
           descricao?: string | null
           grupo_recorrente_id?: string | null
           id?: string
+          metodo_pagamento?: string | null
           tipo?: string
           usuario_id?: string
           valor?: number

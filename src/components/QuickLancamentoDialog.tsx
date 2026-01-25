@@ -9,7 +9,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { Loader2, CreditCard, Repeat } from 'lucide-react';
+import { Loader2, CreditCard, Repeat, Wallet, Smartphone } from 'lucide-react';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { format, addMonths } from 'date-fns';
 import { parseLocalDate } from '@/lib/utils';
 
@@ -44,6 +45,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
   const [mesesFixo, setMesesFixo] = useState(12);
   const [gastoCartao, setGastoCartao] = useState(false);
   const [cartaoSelecionado, setCartaoSelecionado] = useState('');
+  const [metodoPagamento, setMetodoPagamento] = useState<'pix' | 'debito' | 'credito' | ''>('');
   const [formData, setFormData] = useState({
     categoria_id: '',
     valor: '',
@@ -74,6 +76,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
       setMesesFixo(12);
       setGastoCartao(false);
       setCartaoSelecionado('');
+      setMetodoPagamento('');
     }
   }, [open]);
 
@@ -139,6 +142,8 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
     setSubmitting(true);
 
     const cartaoId = gastoCartao ? cartaoSelecionado : null;
+    // Definir método de pagamento: se cartão selecionado = credito, senão usa o valor selecionado
+    const metodo = gastoCartao ? 'credito' : metodoPagamento || null;
 
     try {
       if (parcelado && tipo === 'despesa') {
@@ -157,6 +162,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
             data: format(dataLancamento, 'yyyy-MM-dd'),
             descricao: `${descricaoBase}${descricaoBase ? ' - ' : ''}Parcela ${i + 1}/${numeroParcelas}`.trim(),
             cartao_id: cartaoId,
+            metodo_pagamento: metodo,
           };
         });
 
@@ -203,6 +209,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
             descricao: descricaoBase || null,
             grupo_recorrente_id: grupoId,
             cartao_id: cartaoId,
+            metodo_pagamento: metodo,
           };
         });
 
@@ -236,6 +243,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
             data: formData.data,
             descricao: formData.descricao || null,
             cartao_id: cartaoId,
+            metodo_pagamento: metodo,
           });
 
         if (error) throw error;
@@ -332,47 +340,71 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
           {/* Opções de despesa - apenas para despesas */}
           {tipo === 'despesa' && (
             <div className="space-y-3 p-3 rounded-lg border bg-muted/30">
-              {/* Gasto no cartão */}
-              {cartoes.length > 0 && (
-                <>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <CreditCard className="h-4 w-4 text-primary" />
-                      <Label htmlFor="gastoCartao" className="cursor-pointer font-medium">
-                        Gasto no cartão de crédito
+              {/* Método de pagamento */}
+              <div className="space-y-2">
+                <Label className="font-medium">Método de pagamento</Label>
+                <RadioGroup 
+                  value={gastoCartao ? 'credito' : metodoPagamento} 
+                  onValueChange={(value) => {
+                    if (value === 'credito') {
+                      setGastoCartao(true);
+                      setMetodoPagamento('');
+                    } else {
+                      setGastoCartao(false);
+                      setMetodoPagamento(value as 'pix' | 'debito');
+                    }
+                  }}
+                  className="flex flex-wrap gap-2"
+                >
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="pix" id="pix" />
+                    <Label htmlFor="pix" className="flex items-center gap-1 cursor-pointer text-sm">
+                      <Smartphone className="h-3.5 w-3.5 text-income" />
+                      PIX
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="debito" id="debito" />
+                    <Label htmlFor="debito" className="flex items-center gap-1 cursor-pointer text-sm">
+                      <Wallet className="h-3.5 w-3.5 text-muted-foreground" />
+                      Débito
+                    </Label>
+                  </div>
+                  {cartoes.length > 0 && (
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="credito" id="credito" />
+                      <Label htmlFor="credito" className="flex items-center gap-1 cursor-pointer text-sm">
+                        <CreditCard className="h-3.5 w-3.5 text-primary" />
+                        Crédito
                       </Label>
                     </div>
-                    <Switch
-                      id="gastoCartao"
-                      checked={gastoCartao}
-                      onCheckedChange={setGastoCartao}
-                    />
-                  </div>
-
-                  {gastoCartao && (
-                    <div className="space-y-2 pt-2 border-t">
-                      <Label>Selecione o cartão</Label>
-                      <Select value={cartaoSelecionado} onValueChange={setCartaoSelecionado}>
-                        <SelectTrigger className="bg-background">
-                          <SelectValue placeholder="Escolha um cartão" />
-                        </SelectTrigger>
-                        <SelectContent className="bg-popover">
-                          {cartoes.map((cartao) => (
-                            <SelectItem key={cartao.id} value={cartao.id}>
-                              <span className="flex items-center gap-2">
-                                <span 
-                                  className="w-3 h-3 rounded-full" 
-                                  style={{ backgroundColor: cartao.cor || 'hsl(var(--primary))' }} 
-                                />
-                                {cartao.nome}
-                              </span>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
                   )}
-                </>
+                </RadioGroup>
+              </div>
+
+              {/* Seleção do cartão - apenas se crédito */}
+              {gastoCartao && cartoes.length > 0 && (
+                <div className="space-y-2 pt-2 border-t">
+                  <Label>Selecione o cartão</Label>
+                  <Select value={cartaoSelecionado} onValueChange={setCartaoSelecionado}>
+                    <SelectTrigger className="bg-background">
+                      <SelectValue placeholder="Escolha um cartão" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-popover">
+                      {cartoes.map((cartao) => (
+                        <SelectItem key={cartao.id} value={cartao.id}>
+                          <span className="flex items-center gap-2">
+                            <span 
+                              className="w-3 h-3 rounded-full" 
+                              style={{ backgroundColor: cartao.cor || 'hsl(var(--primary))' }} 
+                            />
+                            {cartao.nome}
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               )}
 
               {/* Despesa Fixa */}
