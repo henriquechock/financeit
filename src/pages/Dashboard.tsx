@@ -18,6 +18,7 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Metodo503020Card } from '@/components/Metodo503020Card';
+import { OrcamentoCard } from '@/components/OrcamentoCard';
 
 interface Lancamento {
   id: string;
@@ -277,12 +278,14 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        {/* Card 50-30-20 */}
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="lg:col-span-2">
-            {/* Charts section will go here */}
-          </div>
+        {/* Cards 50-30-20 e Orçamento */}
+        <div className="grid gap-6 md:grid-cols-2">
           <Metodo503020Card 
+            month={selectedMonth} 
+            year={selectedYear} 
+            lancamentos={lancamentos}
+          />
+          <OrcamentoCard 
             month={selectedMonth} 
             year={selectedYear} 
             lancamentos={lancamentos}
