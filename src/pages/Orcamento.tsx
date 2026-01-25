@@ -187,13 +187,15 @@ export default function Orcamento() {
     return items;
   }, [projecoes, categorias, lancamentos]);
 
-  // Dados filtrados por natureza
+  // Dados filtrados por natureza - APENAS DESPESAS
   const orcamentoFiltrado = useMemo(() => {
-    if (filtroNatureza === 'todas') return orcamentoData;
-    return orcamentoData.filter(item => item.natureza === filtroNatureza);
+    // Filtrar apenas despesas
+    const despesas = orcamentoData.filter(item => item.tipo === 'despesa');
+    if (filtroNatureza === 'todas') return despesas;
+    return despesas.filter(item => item.natureza === filtroNatureza);
   }, [orcamentoData, filtroNatureza]);
 
-  // Totais (baseado nos dados filtrados)
+  // Totais (baseado nos dados filtrados - apenas despesas)
   const totais = useMemo(() => {
     const totalOrcado = orcamentoFiltrado.reduce((sum, item) => sum + item.orcado, 0);
     const totalGasto = orcamentoFiltrado.reduce((sum, item) => sum + item.gasto, 0);
@@ -246,8 +248,8 @@ export default function Orcamento() {
     }).format(value);
   };
 
-  const despesasOrcamento = orcamentoFiltrado.filter((item) => item.tipo === 'despesa');
-  const receitasOrcamento = orcamentoFiltrado.filter((item) => item.tipo === 'receita');
+  // Apenas despesas (já filtrado acima)
+  const despesasOrcamento = orcamentoFiltrado;
 
   return (
     <AppLayout>
@@ -549,61 +551,6 @@ export default function Orcamento() {
               </Card>
             )}
 
-            {/* Tabela de Receitas */}
-            {receitasOrcamento.length > 0 && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="font-display flex items-center gap-2 text-income">
-                    <TrendingUp className="h-5 w-5" />
-                    Orçamento de Receitas
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {receitasOrcamento.map((item) => (
-                      <div key={item.categoriaId} className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium text-foreground">{item.categoriaNome}</span>
-                          <div className="flex items-center gap-4 text-sm">
-                            <span className="text-muted-foreground">
-                              {formatCurrency(item.gasto)} / {formatCurrency(item.orcado)}
-                            </span>
-                            <span className={cn('font-semibold min-w-[60px] text-right', 
-                              item.percentual >= 100 ? 'text-income' : 'text-yellow-500'
-                            )}>
-                              {item.percentual.toFixed(0)}%
-                            </span>
-                          </div>
-                        </div>
-                        <div className="relative h-3 w-full overflow-hidden rounded-full bg-muted">
-                          <div
-                            className={cn(
-                              'h-full transition-all duration-500',
-                              item.percentual >= 100 ? 'bg-income' : 'bg-yellow-500'
-                            )}
-                            style={{ width: `${Math.min(item.percentual, 100)}%` }}
-                          />
-                        </div>
-                        <div className="flex justify-between text-xs text-muted-foreground">
-                          <span>
-                            {item.diferenca <= 0 
-                              ? `Acima da meta: ${formatCurrency(Math.abs(item.diferenca))}`
-                              : `Falta: ${formatCurrency(item.diferenca)}`
-                            }
-                          </span>
-                          {item.percentual >= 100 && (
-                            <span className="text-income flex items-center gap-1">
-                              <CheckCircle className="h-3 w-3" />
-                              Meta atingida
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            )}
           </>
         )}
       </div>
