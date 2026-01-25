@@ -138,6 +138,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
         // Criar lançamentos fixos/recorrentes (mesmo valor todos os meses)
         const dataBase = parseLocalDate(formData.data);
         const descricaoBase = formData.descricao || '';
+        const grupoId = crypto.randomUUID(); // ID único para agrupar os lançamentos
         
         const lancamentos = Array.from({ length: mesesFixo }, (_, i) => {
           const dataLancamento = addMonths(dataBase, i);
@@ -148,6 +149,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
             valor: valorTotal,
             data: format(dataLancamento, 'yyyy-MM-dd'),
             descricao: descricaoBase || null,
+            grupo_recorrente_id: grupoId,
           };
         });
 

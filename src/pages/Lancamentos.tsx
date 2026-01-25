@@ -13,7 +13,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, ArrowUpRight, ArrowDownRight, Calendar, Loader2, TrendingUp, TrendingDown, Check, ChevronsUpDown, Search, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, ArrowUpRight, ArrowDownRight, Calendar, Loader2, TrendingUp, TrendingDown, Check, ChevronsUpDown, Search, X, Repeat } from 'lucide-react';
+import { EditarGrupoRecorrenteDialog } from '@/components/EditarGrupoRecorrenteDialog';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { format } from 'date-fns';
 import { cn, parseLocalDate } from '@/lib/utils';
 
@@ -31,6 +33,7 @@ interface Lancamento {
   descricao: string | null;
   categoria_id: string | null;
   categorias: { nome: string } | null;
+  grupo_recorrente_id: string | null;
 }
 
 const MONTHS = [
@@ -65,6 +68,8 @@ export default function Lancamentos() {
   const [editingLancamento, setEditingLancamento] = useState<Lancamento | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [searchValue, setSearchValue] = useState('');
+  const [editarGrupoOpen, setEditarGrupoOpen] = useState(false);
+  const [grupoSelecionado, setGrupoSelecionado] = useState<string | null>(null);
   
   // Nova categoria dialog
   const [novaCategoriaOpen, setNovaCategoriaOpen] = useState(false);
@@ -97,7 +102,7 @@ export default function Lancamentos() {
 
     const { data, error } = await supabase
       .from('lancamentos')
-      .select('*, categorias(nome)')
+      .select('*, categorias(nome), grupo_recorrente_id')
       .eq('usuario_id', user?.id)
       .gte('data', startDate.toISOString().split('T')[0])
       .lte('data', endDate.toISOString().split('T')[0])
@@ -519,7 +524,10 @@ export default function Lancamentos() {
                 {filteredLancamentos.map((lancamento) => (
                   <div
                     key={lancamento.id}
-                    className="flex items-center justify-between p-4 rounded-lg bg-muted/50 hover:bg-muted transition-colors"
+                    className={cn(
+                      "flex items-center justify-between p-4 rounded-lg bg-muted/50 hover:bg-muted transition-colors",
+                      lancamento.grupo_recorrente_id && "border-l-4 border-l-primary/50"
+                    )}
                   >
                     <div className="flex items-center gap-4">
                       <div className={`flex h-10 w-10 items-center justify-center rounded-full ${
@@ -532,9 +540,26 @@ export default function Lancamentos() {
                         )}
                       </div>
                       <div>
-                        <p className="font-medium text-foreground">
-                          {lancamento.categorias?.nome || 'Sem categoria'}
-                        </p>
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium text-foreground">
+                            {lancamento.categorias?.nome || 'Sem categoria'}
+                          </p>
+                          {lancamento.grupo_recorrente_id && (
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger>
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-medium rounded bg-primary/10 text-primary">
+                                    <Repeat className="h-3 w-3" />
+                                    Fixo
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p>Despesa fixa recorrente</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          )}
+                        </div>
                         <p className="text-sm text-muted-foreground">
                           {lancamento.descricao || format(parseLocalDate(lancamento.data), 'dd/MM/yyyy')}
                         </p>
@@ -552,6 +577,27 @@ export default function Lancamentos() {
                         </p>
                       </div>
                       <div className="flex gap-1">
+                        {lancamento.grupo_recorrente_id && (
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon" 
+                                  onClick={() => {
+                                    setGrupoSelecionado(lancamento.grupo_recorrente_id);
+                                    setEditarGrupoOpen(true);
+                                  }}
+                                >
+                                  <Repeat className="h-4 w-4 text-primary" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>Editar todos desta despesa fixa</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        )}
                         <Button variant="ghost" size="icon" onClick={() => handleEdit(lancamento)}>
                           <Pencil className="h-4 w-4" />
                         </Button>
@@ -591,6 +637,14 @@ export default function Lancamentos() {
             )}
           </CardContent>
         </Card>
+
+        {/* Dialog para editar despesas fixas em lote */}
+        <EditarGrupoRecorrenteDialog
+          open={editarGrupoOpen}
+          onOpenChange={setEditarGrupoOpen}
+          grupoId={grupoSelecionado}
+          onSuccess={fetchLancamentos}
+        />
       </div>
     </AppLayout>
   );

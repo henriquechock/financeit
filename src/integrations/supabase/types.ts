@@ -77,6 +77,7 @@ export type Database = {
           criado_em: string
           data: string
           descricao: string | null
+          grupo_recorrente_id: string | null
           id: string
           tipo: string
           usuario_id: string
@@ -87,6 +88,7 @@ export type Database = {
           criado_em?: string
           data: string
           descricao?: string | null
+          grupo_recorrente_id?: string | null
           id?: string
           tipo: string
           usuario_id: string
@@ -97,6 +99,7 @@ export type Database = {
           criado_em?: string
           data?: string
           descricao?: string | null
+          grupo_recorrente_id?: string | null
           id?: string
           tipo?: string
           usuario_id?: string
