@@ -4,9 +4,10 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
-import { Target, TrendingUp, TrendingDown, Wallet, AlertTriangle, CheckCircle, Loader2 } from 'lucide-react';
+import { Target, TrendingUp, TrendingDown, Wallet, AlertTriangle, CheckCircle, Loader2, BarChart3 } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, BarChart, Bar } from 'recharts';
 
 interface Projecao {
   id: string;
@@ -59,11 +60,27 @@ export default function Orcamento() {
   const [mes, setMes] = useState<number>(currentDate.getMonth() + 1);
   const [ano, setAno] = useState<number>(currentDate.getFullYear());
   const [projecoes, setProjecoes] = useState<Projecao[]>([]);
+  const [historicoProjecoes, setHistoricoProjecoes] = useState<Projecao[]>([]);
+  const [historicoLancamentos, setHistoricoLancamentos] = useState<{ categoria_id: string | null; valor: number; tipo: string; data: string }[]>([]);
   const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [lancamentos, setLancamentos] = useState<Lancamento[]>([]);
   const [loading, setLoading] = useState(true);
 
   const anos = Array.from({ length: 5 }, (_, i) => currentDate.getFullYear() - 2 + i);
+
+  // Gerar últimos 6 meses para o gráfico de evolução
+  const ultimos6Meses = useMemo(() => {
+    const mesesArr = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(ano, mes - 1 - i, 1);
+      mesesArr.push({
+        mes: d.getMonth() + 1,
+        ano: d.getFullYear(),
+        label: d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' })
+      });
+    }
+    return mesesArr;
+  }, [mes, ano]);
 
   useEffect(() => {
     if (user) {
@@ -74,14 +91,24 @@ export default function Orcamento() {
   const fetchData = async () => {
     setLoading(true);
     
+    // Calcular range de datas para os últimos 6 meses
+    const dataInicio = new Date(ano, mes - 6, 1);
+    const dataFim = new Date(ano, mes, 0);
+    
     // Buscar projeções do mês/ano selecionado
-    const [projecoesRes, categoriasRes, lancamentosRes] = await Promise.all([
+    const [projecoesRes, historicoProjecoesRes, categoriasRes, lancamentosRes, historicoLancamentosRes] = await Promise.all([
       supabase
         .from('projecoes')
         .select('*')
         .eq('usuario_id', user?.id)
         .eq('mes', mes)
         .eq('ano', ano),
+      // Histórico de projeções (últimos 6 meses)
+      supabase
+        .from('projecoes')
+        .select('*')
+        .eq('usuario_id', user?.id)
+        .or(ultimos6Meses.map(m => `and(mes.eq.${m.mes},ano.eq.${m.ano})`).join(',')),
       supabase
         .from('categorias')
         .select('*')
@@ -91,12 +118,21 @@ export default function Orcamento() {
         .select('categoria_id, valor, tipo')
         .eq('usuario_id', user?.id)
         .gte('data', `${ano}-${String(mes).padStart(2, '0')}-01`)
-        .lt('data', mes === 12 ? `${ano + 1}-01-01` : `${ano}-${String(mes + 1).padStart(2, '0')}-01`)
+        .lt('data', mes === 12 ? `${ano + 1}-01-01` : `${ano}-${String(mes + 1).padStart(2, '0')}-01`),
+      // Histórico de lançamentos (últimos 6 meses)
+      supabase
+        .from('lancamentos')
+        .select('categoria_id, valor, tipo, data')
+        .eq('usuario_id', user?.id)
+        .gte('data', `${dataInicio.getFullYear()}-${String(dataInicio.getMonth() + 1).padStart(2, '0')}-01`)
+        .lte('data', `${dataFim.getFullYear()}-${String(dataFim.getMonth() + 1).padStart(2, '0')}-${dataFim.getDate()}`)
     ]);
 
     if (projecoesRes.data) setProjecoes(projecoesRes.data);
+    if (historicoProjecoesRes.data) setHistoricoProjecoes(historicoProjecoesRes.data);
     if (categoriasRes.data) setCategorias(categoriasRes.data);
     if (lancamentosRes.data) setLancamentos(lancamentosRes.data);
+    if (historicoLancamentosRes.data) setHistoricoLancamentos(historicoLancamentosRes.data);
 
     setLoading(false);
   };
@@ -141,6 +177,30 @@ export default function Orcamento() {
 
     return { totalOrcado, totalGasto, saldo, percentualGeral };
   }, [orcamentoData]);
+
+  // Dados para o gráfico de evolução
+  const chartData = useMemo(() => {
+    return ultimos6Meses.map(({ mes: m, ano: a, label }) => {
+      // Total orçado no mês
+      const orcadoMes = historicoProjecoes
+        .filter(p => p.mes === m && p.ano === a)
+        .reduce((sum, p) => sum + Number(p.valor_projetado), 0);
+      
+      // Total gasto no mês (despesas)
+      const gastoMes = historicoLancamentos
+        .filter(l => {
+          const d = new Date(l.data);
+          return d.getMonth() + 1 === m && d.getFullYear() === a && l.tipo === 'despesa';
+        })
+        .reduce((sum, l) => sum + Number(l.valor), 0);
+
+      return {
+        name: label,
+        Orçado: orcadoMes,
+        Realizado: gastoMes,
+      };
+    });
+  }, [ultimos6Meses, historicoProjecoes, historicoLancamentos]);
 
   const getStatusColor = (percentual: number) => {
     if (percentual >= 100) return 'text-expense';
@@ -287,6 +347,64 @@ export default function Orcamento() {
                 </CardContent>
               </Card>
             </div>
+
+            {/* Gráfico de Evolução */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="font-display flex items-center gap-2">
+                  <BarChart3 className="h-5 w-5 text-primary" />
+                  Evolução do Orçamento (Últimos 6 meses)
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[300px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={chartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+                      <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                      <XAxis 
+                        dataKey="name" 
+                        tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                        tickLine={{ stroke: 'hsl(var(--muted-foreground))' }}
+                      />
+                      <YAxis 
+                        tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                        tickLine={{ stroke: 'hsl(var(--muted-foreground))' }}
+                        tickFormatter={(value) => 
+                          new Intl.NumberFormat('pt-BR', { 
+                            notation: 'compact',
+                            compactDisplay: 'short'
+                          }).format(value)
+                        }
+                      />
+                      <Tooltip 
+                        contentStyle={{ 
+                          backgroundColor: 'hsl(var(--popover))', 
+                          border: '1px solid hsl(var(--border))',
+                          borderRadius: '8px',
+                          color: 'hsl(var(--popover-foreground))'
+                        }}
+                        formatter={(value: number) => [formatCurrency(value), '']}
+                      />
+                      <Legend />
+                      <Bar 
+                        dataKey="Orçado" 
+                        fill="hsl(var(--primary))" 
+                        radius={[4, 4, 0, 0]}
+                        opacity={0.7}
+                      />
+                      <Bar 
+                        dataKey="Realizado" 
+                        fill="hsl(var(--expense))" 
+                        radius={[4, 4, 0, 0]}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <p className="text-xs text-muted-foreground text-center mt-4">
+                  Compare o valor orçado vs realizado ao longo dos meses para identificar tendências
+                </p>
+              </CardContent>
+            </Card>
 
             {/* Tabela de Despesas */}
             {despesasOrcamento.length > 0 && (
