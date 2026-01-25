@@ -99,16 +99,23 @@ export default function Orcamento() {
     setLoading(true);
     
     try {
-      // Calcular range de datas para os últimos 6 meses
-      const dataInicio = new Date(ano, mes - 6, 1);
-      const dataFim = new Date(ano, mes, 0);
-      
       // Calcular últimos 6 meses inline para evitar problemas de dependência
       const meses6 = [];
       for (let i = 5; i >= 0; i--) {
         const d = new Date(ano, mes - 1 - i, 1);
         meses6.push({ mes: d.getMonth() + 1, ano: d.getFullYear() });
       }
+      
+      // Calcular range de datas para os últimos 6 meses usando strings (evita problemas de fuso)
+      const primeiroMes = meses6[0];
+      const ultimoMes = meses6[meses6.length - 1];
+      
+      // Primeiro dia do primeiro mês
+      const dataInicioStr = `${primeiroMes.ano}-${String(primeiroMes.mes).padStart(2, '0')}-01`;
+      
+      // Último dia do último mês
+      const ultimoDia = new Date(ultimoMes.ano, ultimoMes.mes, 0).getDate();
+      const dataFimStr = `${ultimoMes.ano}-${String(ultimoMes.mes).padStart(2, '0')}-${String(ultimoDia).padStart(2, '0')}`;
       
       // Buscar projeções do mês/ano selecionado
       const [projecoesRes, historicoProjecoesRes, categoriasRes, lancamentosRes, historicoLancamentosRes] = await Promise.all([
@@ -139,8 +146,8 @@ export default function Orcamento() {
           .from('lancamentos')
           .select('categoria_id, valor, tipo, data')
           .eq('usuario_id', user?.id)
-          .gte('data', `${dataInicio.getFullYear()}-${String(dataInicio.getMonth() + 1).padStart(2, '0')}-01`)
-          .lte('data', `${dataFim.getFullYear()}-${String(dataFim.getMonth() + 1).padStart(2, '0')}-${dataFim.getDate()}`)
+          .gte('data', dataInicioStr)
+          .lte('data', dataFimStr)
       ]);
 
       setProjecoes(projecoesRes.data || []);
