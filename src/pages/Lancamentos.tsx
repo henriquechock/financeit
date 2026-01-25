@@ -68,6 +68,7 @@ export default function Lancamentos() {
   const [editingLancamento, setEditingLancamento] = useState<Lancamento | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [searchValue, setSearchValue] = useState('');
+  const [filtroTipo, setFiltroTipo] = useState<'todos' | 'fixo' | 'receita' | 'despesa'>('todos');
   const [editarGrupoOpen, setEditarGrupoOpen] = useState(false);
   const [grupoSelecionado, setGrupoSelecionado] = useState<string | null>(null);
   
@@ -255,8 +256,14 @@ export default function Lancamentos() {
     setNovaCategoriaSubmitting(false);
   };
 
-  // Filtro por valor ou descrição
+  // Filtro por valor, descrição e tipo
   const filteredLancamentos = lancamentos.filter((lancamento) => {
+    // Filtro por tipo
+    if (filtroTipo === 'fixo' && !lancamento.grupo_recorrente_id) return false;
+    if (filtroTipo === 'receita' && lancamento.tipo !== 'receita') return false;
+    if (filtroTipo === 'despesa' && lancamento.tipo !== 'despesa') return false;
+
+    // Filtro por pesquisa
     if (!searchValue.trim()) return true;
     const search = searchValue.toLowerCase().trim();
     const valorFormatado = formatCurrency(lancamento.valor).toLowerCase();
@@ -302,6 +309,32 @@ export default function Lancamentos() {
                 </button>
               )}
             </div>
+            <Select value={filtroTipo} onValueChange={(value: 'todos' | 'fixo' | 'receita' | 'despesa') => setFiltroTipo(value)}>
+              <SelectTrigger className="w-32 bg-card">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-popover">
+                <SelectItem value="todos">Todos</SelectItem>
+                <SelectItem value="fixo">
+                  <span className="flex items-center gap-2">
+                    <Repeat className="h-3 w-3 text-primary" />
+                    Fixos
+                  </span>
+                </SelectItem>
+                <SelectItem value="receita">
+                  <span className="flex items-center gap-2 text-income">
+                    <ArrowUpRight className="h-3 w-3" />
+                    Receitas
+                  </span>
+                </SelectItem>
+                <SelectItem value="despesa">
+                  <span className="flex items-center gap-2 text-expense">
+                    <ArrowDownRight className="h-3 w-3" />
+                    Despesas
+                  </span>
+                </SelectItem>
+              </SelectContent>
+            </Select>
             <Select value={selectedMonth} onValueChange={setSelectedMonth}>
               <SelectTrigger className="w-36 bg-card">
                 <Calendar className="mr-2 h-4 w-4" />
