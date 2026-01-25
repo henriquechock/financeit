@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { Metodo503020Relatorio } from '@/components/Metodo503020Relatorio';
 
 interface Lancamento {
   id: string;
@@ -22,7 +23,7 @@ interface Lancamento {
   data: string;
   descricao: string | null;
   categoria_id: string | null;
-  categorias: { nome: string } | null;
+  categorias: { nome: string; grupo_50_30_20?: string | null } | null;
 }
 
 const MONTHS = [
@@ -52,10 +53,12 @@ export default function Relatorios() {
   const [selectedMonth, setSelectedMonth] = useState(String(new Date().getMonth() + 1));
   const [selectedYear, setSelectedYear] = useState(String(currentYear));
   const [loading, setLoading] = useState(true);
+  const [config, setConfig] = useState<{ renda_mensal_fixa: number; usar_renda_fixa: boolean } | null>(null);
 
   useEffect(() => {
     if (user) {
       fetchLancamentos();
+      fetchConfig();
     }
   }, [user, selectedMonth, selectedYear]);
 
@@ -66,7 +69,7 @@ export default function Relatorios() {
 
     const { data, error } = await supabase
       .from('lancamentos')
-      .select('*, categorias(nome)')
+      .select('*, categorias(nome, grupo_50_30_20)')
       .eq('usuario_id', user?.id)
       .gte('data', startDate.toISOString().split('T')[0])
       .lte('data', endDate.toISOString().split('T')[0])
@@ -76,6 +79,18 @@ export default function Relatorios() {
       setLancamentos(data as Lancamento[]);
     }
     setLoading(false);
+  };
+
+  const fetchConfig = async () => {
+    const { data } = await supabase
+      .from('configuracoes_usuario')
+      .select('renda_mensal_fixa, usar_renda_fixa')
+      .eq('usuario_id', user?.id)
+      .maybeSingle();
+    
+    if (data) {
+      setConfig(data);
+    }
   };
 
   const dreData = useMemo(() => {
@@ -297,6 +312,15 @@ export default function Relatorios() {
                   </div>
                 </CardContent>
               </Card>
+            </div>
+
+            {/* Seção 50-30-20 */}
+            <div className="mt-8">
+              <Metodo503020Relatorio 
+                lancamentos={lancamentos}
+                totalReceitas={dreData.totalReceitas}
+                config={config}
+              />
             </div>
           </>
         )}

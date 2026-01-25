@@ -17,6 +17,7 @@ import {
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { Metodo503020Card } from '@/components/Metodo503020Card';
 
 interface Lancamento {
   id: string;
@@ -25,12 +26,7 @@ interface Lancamento {
   data: string;
   descricao: string | null;
   categoria_id: string | null;
-  categorias: { nome: string; natureza: string } | null;
-}
-
-interface Categoria {
-  id: string;
-  natureza: string;
+  categorias: { nome: string; natureza: string; grupo_50_30_20?: string | null } | null;
 }
 
 const MONTHS = [
@@ -76,7 +72,7 @@ export default function Dashboard() {
 
     const { data, error } = await supabase
       .from('lancamentos')
-      .select('*, categorias(nome, natureza)')
+      .select('*, categorias(nome, natureza, grupo_50_30_20)')
       .eq('usuario_id', user?.id)
       .gte('data', startDate.toISOString().split('T')[0])
       .lte('data', endDate.toISOString().split('T')[0])
@@ -279,6 +275,18 @@ export default function Dashboard() {
               </div>
             </CardContent>
           </Card>
+        </div>
+
+        {/* Card 50-30-20 */}
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            {/* Charts section will go here */}
+          </div>
+          <Metodo503020Card 
+            month={selectedMonth} 
+            year={selectedYear} 
+            lancamentos={lancamentos}
+          />
         </div>
 
         {/* Charts */}
