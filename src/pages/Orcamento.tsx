@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Target, TrendingUp, TrendingDown, Wallet, AlertTriangle, CheckCircle, Loader2, BarChart3, Repeat, Activity, Copy } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
+import { parseLocalDate } from '@/lib/utils';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, BarChart, Bar } from 'recharts';
 import { CopiarOrcamentoDialog } from '@/components/CopiarOrcamentoDialog';
 import { Tooltip as TooltipUI, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -223,7 +224,7 @@ export default function Orcamento() {
       // Total gasto no mês (despesas)
       const gastoMes = historicoLancamentos
         .filter(l => {
-          const d = new Date(l.data);
+          const d = parseLocalDate(l.data);
           return d.getMonth() + 1 === m && d.getFullYear() === a && l.tipo === 'despesa';
         })
         .reduce((sum, l) => sum + Number(l.valor), 0);
