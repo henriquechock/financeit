@@ -13,10 +13,11 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, ArrowUpRight, ArrowDownRight, Calendar, Loader2, TrendingUp, TrendingDown, Check, ChevronsUpDown, Search, X, Repeat, CreditCard } from 'lucide-react';
+import { Plus, Pencil, Trash2, ArrowUpRight, ArrowDownRight, Calendar, Loader2, TrendingUp, TrendingDown, Check, ChevronsUpDown, Search, X, Repeat, CreditCard, Wallet, Smartphone } from 'lucide-react';
 import { EditarGrupoRecorrenteDialog } from '@/components/EditarGrupoRecorrenteDialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Switch } from '@/components/ui/switch';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { format } from 'date-fns';
 import { cn, parseLocalDate } from '@/lib/utils';
 
@@ -44,6 +45,7 @@ interface Lancamento {
   grupo_recorrente_id: string | null;
   cartao_id: string | null;
   cartoes_credito?: { nome: string; cor: string | null } | null;
+  metodo_pagamento: string | null;
 }
 
 const MONTHS = [
@@ -84,6 +86,7 @@ export default function Lancamentos() {
   const [grupoSelecionado, setGrupoSelecionado] = useState<string | null>(null);
   const [gastoCartao, setGastoCartao] = useState(false);
   const [cartaoSelecionado, setCartaoSelecionado] = useState('');
+  const [metodoPagamento, setMetodoPagamento] = useState<'pix' | 'debito' | 'credito' | ''>('');
   
   // Nova categoria dialog
   const [novaCategoriaOpen, setNovaCategoriaOpen] = useState(false);
@@ -179,6 +182,7 @@ export default function Lancamentos() {
     setSubmitting(true);
     const categoria = getSelectedCategoria();
     const cartaoId = gastoCartao ? cartaoSelecionado : null;
+    const metodo = gastoCartao ? 'credito' : metodoPagamento || null;
 
     const lancamentoData = {
       usuario_id: user?.id,
@@ -188,6 +192,7 @@ export default function Lancamentos() {
       data: formData.data,
       descricao: formData.descricao || null,
       cartao_id: cartaoId,
+      metodo_pagamento: metodo,
     };
 
     if (editingLancamento) {
@@ -278,6 +283,7 @@ export default function Lancamentos() {
     });
     setGastoCartao(!!lancamento.cartao_id);
     setCartaoSelecionado(lancamento.cartao_id || '');
+    setMetodoPagamento((lancamento.metodo_pagamento as 'pix' | 'debito' | 'credito') || '');
     setDialogOpen(true);
   };
 
@@ -315,6 +321,7 @@ export default function Lancamentos() {
     setEditingLancamento(null);
     setGastoCartao(false);
     setCartaoSelecionado('');
+    setMetodoPagamento('');
   };
 
   const handleCreateCategoria = async (e: React.FormEvent) => {
@@ -619,23 +626,49 @@ export default function Lancamentos() {
                     />
                   </div>
 
-                  {/* Opção de cartão de crédito - apenas para despesas */}
+                  {/* Opção de método de pagamento - apenas para despesas */}
                   {cartoes.length > 0 && getSelectedCategoria()?.tipo === 'despesa' && (
                     <div className="space-y-3 p-3 rounded-lg border bg-muted/30">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <CreditCard className="h-4 w-4 text-primary" />
-                          <Label htmlFor="gastoCartaoEdit" className="cursor-pointer font-medium">
-                            Gasto no cartão de crédito
-                          </Label>
-                        </div>
-                        <Switch
-                          id="gastoCartaoEdit"
-                          checked={gastoCartao}
-                          onCheckedChange={setGastoCartao}
-                        />
+                      <div className="space-y-2">
+                        <Label className="font-medium">Método de pagamento</Label>
+                        <RadioGroup 
+                          value={gastoCartao ? 'credito' : metodoPagamento} 
+                          onValueChange={(value) => {
+                            if (value === 'credito') {
+                              setGastoCartao(true);
+                              setMetodoPagamento('');
+                            } else {
+                              setGastoCartao(false);
+                              setMetodoPagamento(value as 'pix' | 'debito');
+                            }
+                          }}
+                          className="flex flex-wrap gap-2"
+                        >
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="pix" id="pix-edit" />
+                            <Label htmlFor="pix-edit" className="flex items-center gap-1 cursor-pointer text-sm">
+                              <Smartphone className="h-3.5 w-3.5 text-income" />
+                              PIX
+                            </Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="debito" id="debito-edit" />
+                            <Label htmlFor="debito-edit" className="flex items-center gap-1 cursor-pointer text-sm">
+                              <Wallet className="h-3.5 w-3.5 text-muted-foreground" />
+                              Débito
+                            </Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="credito" id="credito-edit" />
+                            <Label htmlFor="credito-edit" className="flex items-center gap-1 cursor-pointer text-sm">
+                              <CreditCard className="h-3.5 w-3.5 text-primary" />
+                              Crédito
+                            </Label>
+                          </div>
+                        </RadioGroup>
                       </div>
 
+                      {/* Seleção do cartão - apenas se crédito */}
                       {gastoCartao && (
                         <div className="space-y-2 pt-2 border-t">
                           <Label>Selecione o cartão</Label>
@@ -750,6 +783,29 @@ export default function Lancamentos() {
                                 </TooltipTrigger>
                                 <TooltipContent>
                                   <p>Gasto no cartão {lancamento.cartoes_credito.nome}</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          )}
+                          {!lancamento.cartao_id && lancamento.metodo_pagamento && (
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger>
+                                  <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-medium rounded ${
+                                    lancamento.metodo_pagamento === 'pix' 
+                                      ? 'bg-income/10 text-income' 
+                                      : 'bg-muted text-muted-foreground'
+                                  }`}>
+                                    {lancamento.metodo_pagamento === 'pix' ? (
+                                      <Smartphone className="h-3 w-3" />
+                                    ) : (
+                                      <Wallet className="h-3 w-3" />
+                                    )}
+                                    {lancamento.metodo_pagamento === 'pix' ? 'PIX' : 'Débito'}
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p>Pago via {lancamento.metodo_pagamento === 'pix' ? 'PIX' : 'Débito'}</p>
                                 </TooltipContent>
                               </Tooltip>
                             </TooltipProvider>
