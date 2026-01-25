@@ -8,8 +8,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2 } from 'lucide-react';
-import { format } from 'date-fns';
+import { Switch } from '@/components/ui/switch';
+import { Loader2, CreditCard } from 'lucide-react';
+import { format, addMonths } from 'date-fns';
 
 interface Categoria {
   id: string;
@@ -28,6 +29,8 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
   const { user } = useAuth();
   const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [parcelado, setParcelado] = useState(false);
+  const [numeroParcelas, setNumeroParcelas] = useState(2);
   const [formData, setFormData] = useState({
     categoria_id: '',
     valor: '',
@@ -49,6 +52,8 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
         data: format(new Date(), 'yyyy-MM-dd'),
         descricao: '',
       });
+      setParcelado(false);
+      setNumeroParcelas(2);
     }
   }, [open]);
 
@@ -73,33 +78,89 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
       return;
     }
 
-    if (!formData.valor || parseFloat(formData.valor) <= 0) {
+    const valorTotal = parseFloat(formData.valor);
+    if (!formData.valor || valorTotal <= 0) {
       toast.error('Informe um valor válido');
+      return;
+    }
+
+    if (parcelado && (numeroParcelas < 2 || numeroParcelas > 48)) {
+      toast.error('Número de parcelas deve ser entre 2 e 48');
       return;
     }
 
     setSubmitting(true);
 
-    const { error } = await supabase
-      .from('lancamentos')
-      .insert({
-        usuario_id: user?.id,
-        categoria_id: formData.categoria_id,
-        tipo,
-        valor: parseFloat(formData.valor),
-        data: formData.data,
-        descricao: formData.descricao || null,
-      });
+    try {
+      if (parcelado && tipo === 'despesa') {
+        // Criar lançamentos parcelados
+        const valorParcela = valorTotal / numeroParcelas;
+        const dataBase = new Date(formData.data);
+        const descricaoBase = formData.descricao || '';
+        
+        const lancamentos = Array.from({ length: numeroParcelas }, (_, i) => {
+          const dataLancamento = addMonths(dataBase, i);
+          return {
+            usuario_id: user?.id,
+            categoria_id: formData.categoria_id,
+            tipo,
+            valor: Math.round(valorParcela * 100) / 100, // Arredondar para 2 casas
+            data: format(dataLancamento, 'yyyy-MM-dd'),
+            descricao: `${descricaoBase}${descricaoBase ? ' - ' : ''}Parcela ${i + 1}/${numeroParcelas}`.trim(),
+          };
+        });
 
-    if (error) {
-      toast.error('Erro ao criar lançamento');
-    } else {
-      toast.success(`${tipo === 'receita' ? 'Receita' : 'Despesa'} criada!`);
+        // Ajustar diferença de arredondamento na última parcela
+        const somaCalculada = lancamentos.reduce((sum, l) => sum + l.valor, 0);
+        const diferenca = Math.round((valorTotal - somaCalculada) * 100) / 100;
+        if (diferenca !== 0 && lancamentos.length > 0) {
+          lancamentos[lancamentos.length - 1].valor += diferenca;
+        }
+
+        const { error } = await supabase
+          .from('lancamentos')
+          .insert(lancamentos);
+
+        if (error) throw error;
+
+        toast.success(`${numeroParcelas} parcelas criadas com sucesso!`);
+      } else {
+        // Lançamento único
+        const { error } = await supabase
+          .from('lancamentos')
+          .insert({
+            usuario_id: user?.id,
+            categoria_id: formData.categoria_id,
+            tipo,
+            valor: valorTotal,
+            data: formData.data,
+            descricao: formData.descricao || null,
+          });
+
+        if (error) throw error;
+
+        toast.success(`${tipo === 'receita' ? 'Receita' : 'Despesa'} criada!`);
+      }
+
       onOpenChange(false);
       onSuccess?.();
+    } catch (error) {
+      console.error(error);
+      toast.error('Erro ao criar lançamento');
     }
 
     setSubmitting(false);
+  };
+
+  const valorParcela = parcelado && formData.valor && parseFloat(formData.valor) > 0
+    ? parseFloat(formData.valor) / numeroParcelas
+    : 0;
+
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+    }).format(value);
   };
 
   return (
@@ -135,7 +196,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
             )}
           </div>
           <div className="space-y-2">
-            <Label>Valor</Label>
+            <Label>Valor {parcelado ? 'Total' : ''}</Label>
             <Input
               type="number"
               step="0.01"
@@ -147,7 +208,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
             />
           </div>
           <div className="space-y-2">
-            <Label>Data</Label>
+            <Label>Data {parcelado ? 'da 1ª parcela' : ''}</Label>
             <Input
               type="date"
               value={formData.data}
@@ -155,6 +216,56 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
               required
             />
           </div>
+
+          {/* Parcelamento - apenas para despesas */}
+          {tipo === 'despesa' && (
+            <div className="space-y-3 p-3 rounded-lg border bg-muted/30">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <CreditCard className="h-4 w-4 text-primary" />
+                  <Label htmlFor="parcelado" className="cursor-pointer font-medium">
+                    Parcelado no cartão
+                  </Label>
+                </div>
+                <Switch
+                  id="parcelado"
+                  checked={parcelado}
+                  onCheckedChange={setParcelado}
+                />
+              </div>
+
+              {parcelado && (
+                <div className="space-y-3 pt-2 border-t">
+                  <div className="space-y-2">
+                    <Label>Número de parcelas</Label>
+                    <Select 
+                      value={numeroParcelas.toString()} 
+                      onValueChange={(value) => setNumeroParcelas(parseInt(value))}
+                    >
+                      <SelectTrigger className="bg-background">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="bg-popover max-h-48">
+                        {Array.from({ length: 47 }, (_, i) => i + 2).map((num) => (
+                          <SelectItem key={num} value={num.toString()}>
+                            {num}x
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {valorParcela > 0 && (
+                    <div className="text-sm text-muted-foreground bg-background p-2 rounded">
+                      <span className="font-medium text-foreground">{numeroParcelas}x</span> de{' '}
+                      <span className="font-semibold text-primary">{formatCurrency(valorParcela)}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="space-y-2">
             <Label>Descrição (opcional)</Label>
             <Textarea
@@ -169,10 +280,10 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
               {submitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Salvando...
+                  {parcelado ? 'Criando parcelas...' : 'Salvando...'}
                 </>
               ) : (
-                'Criar'
+                parcelado ? `Criar ${numeroParcelas} parcelas` : 'Criar'
               )}
             </Button>
           </DialogFooter>
