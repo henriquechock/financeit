@@ -388,6 +388,11 @@ export default function Lancamentos() {
     return valorFormatado.includes(search) || valorNumerico.includes(search) || descricao.includes(search) || categoria.includes(search);
   });
 
+  // Calcular totais dos lançamentos filtrados
+  const totalFiltrado = filteredLancamentos.reduce((sum, l) => sum + Number(l.valor), 0);
+  const quantidadeFiltrada = filteredLancamentos.length;
+  const temFiltroAtivo = filtroTipo !== 'todos' || searchValue.trim() !== '';
+
   // Despesas filtradas que podem ser selecionadas (apenas despesas)
   const despesasParaSelecao = filteredLancamentos.filter(l => l.tipo === 'despesa');
   const todosDespesasSelecionados = despesasParaSelecao.length > 0 && despesasParaSelecao.every(l => selecionados.includes(l.id));
@@ -887,6 +892,23 @@ export default function Lancamentos() {
             )}
           </CardHeader>
           <CardContent>
+            {/* Barra de Resumo dos Filtros */}
+            {temFiltroAtivo && !loading && (
+              <div className="flex items-center justify-between py-3 px-4 mb-4 bg-primary/5 rounded-lg border border-primary/20">
+                <div className="flex items-center gap-2">
+                  <Search className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm text-muted-foreground">
+                    {quantidadeFiltrada} lançamento{quantidadeFiltrada !== 1 ? 's' : ''} encontrado{quantidadeFiltrada !== 1 ? 's' : ''}
+                  </span>
+                </div>
+                <div className="text-right">
+                  <span className="text-xs text-muted-foreground block mb-0.5">Total</span>
+                  <span className="text-base font-bold text-primary">
+                    {formatCurrency(totalFiltrado)}
+                  </span>
+                </div>
+              </div>
+            )}
             {loading ? (
               <div className="flex h-32 items-center justify-center">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -935,11 +957,11 @@ export default function Lancamentos() {
                                 <TooltipTrigger>
                                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-medium rounded bg-primary/10 text-primary">
                                     <Repeat className="h-3 w-3" />
-                                    Fixo
+                                    Recorrente
                                   </span>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                  <p>Despesa fixa recorrente</p>
+                                  <p>Lançamento gerado automaticamente (recorrência ou parcelas)</p>
                                 </TooltipContent>
                               </Tooltip>
                             </TooltipProvider>
