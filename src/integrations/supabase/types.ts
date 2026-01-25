@@ -112,6 +112,7 @@ export type Database = {
       }
       lancamentos: {
         Row: {
+          cartao_id: string | null
           categoria_id: string | null
           criado_em: string
           data: string
@@ -123,6 +124,7 @@ export type Database = {
           valor: number
         }
         Insert: {
+          cartao_id?: string | null
           categoria_id?: string | null
           criado_em?: string
           data: string
@@ -134,6 +136,7 @@ export type Database = {
           valor: number
         }
         Update: {
+          cartao_id?: string | null
           categoria_id?: string | null
           criado_em?: string
           data?: string
@@ -145,6 +148,13 @@ export type Database = {
           valor?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "lancamentos_cartao_id_fkey"
+            columns: ["cartao_id"]
+            isOneToOne: false
+            referencedRelation: "cartoes_credito"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "lancamentos_categoria_id_fkey"
             columns: ["categoria_id"]

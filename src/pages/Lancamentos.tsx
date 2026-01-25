@@ -13,9 +13,10 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, ArrowUpRight, ArrowDownRight, Calendar, Loader2, TrendingUp, TrendingDown, Check, ChevronsUpDown, Search, X, Repeat } from 'lucide-react';
+import { Plus, Pencil, Trash2, ArrowUpRight, ArrowDownRight, Calendar, Loader2, TrendingUp, TrendingDown, Check, ChevronsUpDown, Search, X, Repeat, CreditCard } from 'lucide-react';
 import { EditarGrupoRecorrenteDialog } from '@/components/EditarGrupoRecorrenteDialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Switch } from '@/components/ui/switch';
 import { format } from 'date-fns';
 import { cn, parseLocalDate } from '@/lib/utils';
 
@@ -23,6 +24,13 @@ interface Categoria {
   id: string;
   nome: string;
   tipo: string;
+}
+
+interface CartaoCredito {
+  id: string;
+  nome: string;
+  cor: string | null;
+  valor_gasto_fatura: number;
 }
 
 interface Lancamento {
@@ -34,6 +42,8 @@ interface Lancamento {
   categoria_id: string | null;
   categorias: { nome: string } | null;
   grupo_recorrente_id: string | null;
+  cartao_id: string | null;
+  cartoes_credito?: { nome: string; cor: string | null } | null;
 }
 
 const MONTHS = [
@@ -61,6 +71,7 @@ export default function Lancamentos() {
   const { user } = useAuth();
   const [lancamentos, setLancamentos] = useState<Lancamento[]>([]);
   const [categorias, setCategorias] = useState<Categoria[]>([]);
+  const [cartoes, setCartoes] = useState<CartaoCredito[]>([]);
   const [selectedMonth, setSelectedMonth] = useState(String(new Date().getMonth() + 1));
   const [selectedYear, setSelectedYear] = useState(String(currentYear));
   const [loading, setLoading] = useState(true);
@@ -71,6 +82,8 @@ export default function Lancamentos() {
   const [filtroTipo, setFiltroTipo] = useState<'todos' | 'fixo' | 'receita' | 'despesa'>('todos');
   const [editarGrupoOpen, setEditarGrupoOpen] = useState(false);
   const [grupoSelecionado, setGrupoSelecionado] = useState<string | null>(null);
+  const [gastoCartao, setGastoCartao] = useState(false);
+  const [cartaoSelecionado, setCartaoSelecionado] = useState('');
   
   // Nova categoria dialog
   const [novaCategoriaOpen, setNovaCategoriaOpen] = useState(false);
@@ -93,6 +106,7 @@ export default function Lancamentos() {
     if (user) {
       fetchLancamentos();
       fetchCategorias();
+      fetchCartoes();
     }
   }, [user, selectedMonth, selectedYear]);
 
@@ -103,7 +117,7 @@ export default function Lancamentos() {
 
     const { data, error } = await supabase
       .from('lancamentos')
-      .select('*, categorias(nome), grupo_recorrente_id')
+      .select('*, categorias(nome), cartoes_credito(nome, cor)')
       .eq('usuario_id', user?.id)
       .gte('data', startDate.toISOString().split('T')[0])
       .lte('data', endDate.toISOString().split('T')[0])
@@ -113,6 +127,31 @@ export default function Lancamentos() {
       setLancamentos(data as Lancamento[]);
     }
     setLoading(false);
+  };
+
+  const fetchCategorias = async () => {
+    const { data, error } = await supabase
+      .from('categorias')
+      .select('*')
+      .eq('usuario_id', user?.id)
+      .order('nome');
+
+    if (!error && data) {
+      setCategorias(data);
+    }
+  };
+
+  const fetchCartoes = async () => {
+    const { data, error } = await supabase
+      .from('cartoes_credito')
+      .select('id, nome, cor, valor_gasto_fatura')
+      .eq('usuario_id', user?.id)
+      .eq('ativo', true)
+      .order('nome');
+
+    if (!error && data) {
+      setCartoes(data);
+    }
   };
 
   const fetchCategorias = async () => {
@@ -144,8 +183,14 @@ export default function Lancamentos() {
       return;
     }
 
+    if (gastoCartao && !cartaoSelecionado) {
+      toast.error('Selecione um cartão de crédito');
+      return;
+    }
+
     setSubmitting(true);
     const categoria = getSelectedCategoria();
+    const cartaoId = gastoCartao ? cartaoSelecionado : null;
 
     const lancamentoData = {
       usuario_id: user?.id,
@@ -154,9 +199,45 @@ export default function Lancamentos() {
       valor: parseFloat(formData.valor),
       data: formData.data,
       descricao: formData.descricao || null,
+      cartao_id: cartaoId,
     };
 
     if (editingLancamento) {
+      // Verificar se mudou o cartão ou valor para ajustar os saldos
+      const valorAntigo = editingLancamento.valor;
+      const cartaoAntigo = editingLancamento.cartao_id;
+      const valorNovo = parseFloat(formData.valor);
+
+      // Se tinha cartão antigo, decrementar o valor
+      if (cartaoAntigo && cartaoAntigo !== cartaoId) {
+        const cartao = cartoes.find(c => c.id === cartaoAntigo);
+        if (cartao) {
+          await supabase
+            .from('cartoes_credito')
+            .update({ valor_gasto_fatura: Math.max(0, Number(cartao.valor_gasto_fatura) - valorAntigo) })
+            .eq('id', cartaoAntigo);
+        }
+      }
+
+      // Se tem cartão novo ou o mesmo cartão com valor diferente
+      if (cartaoId) {
+        const cartao = cartoes.find(c => c.id === cartaoId);
+        if (cartao) {
+          let novoValorFatura = Number(cartao.valor_gasto_fatura);
+          if (cartaoId === cartaoAntigo) {
+            // Mesmo cartão, ajustar diferença
+            novoValorFatura = novoValorFatura - valorAntigo + valorNovo;
+          } else {
+            // Novo cartão, adicionar valor completo
+            novoValorFatura = novoValorFatura + valorNovo;
+          }
+          await supabase
+            .from('cartoes_credito')
+            .update({ valor_gasto_fatura: Math.max(0, novoValorFatura) })
+            .eq('id', cartaoId);
+        }
+      }
+
       const { error } = await supabase
         .from('lancamentos')
         .update(lancamentoData)
@@ -168,6 +249,7 @@ export default function Lancamentos() {
         toast.success('Lançamento atualizado!');
         setDialogOpen(false);
         fetchLancamentos();
+        fetchCartoes();
       }
     } else {
       const { error } = await supabase
@@ -177,9 +259,20 @@ export default function Lancamentos() {
       if (error) {
         toast.error('Erro ao criar lançamento');
       } else {
+        // Atualizar valor gasto no cartão
+        if (cartaoId) {
+          const cartao = cartoes.find(c => c.id === cartaoId);
+          if (cartao) {
+            await supabase
+              .from('cartoes_credito')
+              .update({ valor_gasto_fatura: Number(cartao.valor_gasto_fatura) + parseFloat(formData.valor) })
+              .eq('id', cartaoId);
+          }
+        }
         toast.success('Lançamento criado!');
         setDialogOpen(false);
         fetchLancamentos();
+        fetchCartoes();
       }
     }
 
@@ -195,11 +288,34 @@ export default function Lancamentos() {
       data: lancamento.data,
       descricao: lancamento.descricao || '',
     });
+    setGastoCartao(!!lancamento.cartao_id);
+    setCartaoSelecionado(lancamento.cartao_id || '');
     setDialogOpen(true);
   };
 
   const handleDelete = async (id: string) => {
+    // Buscar lançamento para decrementar valor do cartão se necessário
+    const lancamento = lancamentos.find(l => l.id === id);
+    if (lancamento?.cartao_id) {
+      const cartao = cartoes.find(c => c.id === lancamento.cartao_id);
+      if (cartao) {
+        await supabase
+          .from('cartoes_credito')
+          .update({ valor_gasto_fatura: Math.max(0, Number(cartao.valor_gasto_fatura) - Number(lancamento.valor)) })
+          .eq('id', lancamento.cartao_id);
+      }
+    }
+
     const { error } = await supabase.from('lancamentos').delete().eq('id', id);
+
+    if (error) {
+      toast.error('Erro ao excluir lançamento');
+    } else {
+      toast.success('Lançamento excluído!');
+      fetchLancamentos();
+      fetchCartoes();
+    }
+  };
 
     if (error) {
       toast.error('Erro ao excluir lançamento');
@@ -217,6 +333,8 @@ export default function Lancamentos() {
       descricao: '',
     });
     setEditingLancamento(null);
+    setGastoCartao(false);
+    setCartaoSelecionado('');
   };
 
   const handleCreateCategoria = async (e: React.FormEvent) => {
@@ -520,6 +638,49 @@ export default function Lancamentos() {
                       rows={3}
                     />
                   </div>
+
+                  {/* Opção de cartão de crédito - apenas para despesas */}
+                  {cartoes.length > 0 && getSelectedCategoria()?.tipo === 'despesa' && (
+                    <div className="space-y-3 p-3 rounded-lg border bg-muted/30">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <CreditCard className="h-4 w-4 text-primary" />
+                          <Label htmlFor="gastoCartaoEdit" className="cursor-pointer font-medium">
+                            Gasto no cartão de crédito
+                          </Label>
+                        </div>
+                        <Switch
+                          id="gastoCartaoEdit"
+                          checked={gastoCartao}
+                          onCheckedChange={setGastoCartao}
+                        />
+                      </div>
+
+                      {gastoCartao && (
+                        <div className="space-y-2 pt-2 border-t">
+                          <Label>Selecione o cartão</Label>
+                          <Select value={cartaoSelecionado} onValueChange={setCartaoSelecionado}>
+                            <SelectTrigger className="bg-background">
+                              <SelectValue placeholder="Escolha um cartão" />
+                            </SelectTrigger>
+                            <SelectContent className="bg-popover">
+                              {cartoes.map((cartao) => (
+                                <SelectItem key={cartao.id} value={cartao.id}>
+                                  <span className="flex items-center gap-2">
+                                    <span 
+                                      className="w-3 h-3 rounded-full" 
+                                      style={{ backgroundColor: cartao.cor || 'hsl(var(--primary))' }} 
+                                    />
+                                    {cartao.nome}
+                                  </span>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   <DialogFooter>
                     <Button type="submit" disabled={submitting || categorias.length === 0}>
                       {submitting ? (
@@ -573,7 +734,7 @@ export default function Lancamentos() {
                         )}
                       </div>
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <p className="font-medium text-foreground">
                             {lancamento.categorias?.nome || 'Sem categoria'}
                           </p>
@@ -588,6 +749,27 @@ export default function Lancamentos() {
                                 </TooltipTrigger>
                                 <TooltipContent>
                                   <p>Despesa fixa recorrente</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          )}
+                          {lancamento.cartao_id && lancamento.cartoes_credito && (
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger>
+                                  <span 
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-medium rounded"
+                                    style={{ 
+                                      backgroundColor: `${lancamento.cartoes_credito.cor || 'hsl(var(--primary))'}20`,
+                                      color: lancamento.cartoes_credito.cor || 'hsl(var(--primary))'
+                                    }}
+                                  >
+                                    <CreditCard className="h-3 w-3" />
+                                    {lancamento.cartoes_credito.nome}
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p>Gasto no cartão {lancamento.cartoes_credito.nome}</p>
                                 </TooltipContent>
                               </Tooltip>
                             </TooltipProvider>
