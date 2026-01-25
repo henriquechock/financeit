@@ -604,7 +604,7 @@ const Landing = () => {
           
           <div className="mt-8 text-center">
             <p className="text-muted-foreground mb-4">
-              O melhor custo-benefício do mercado: <strong className="text-primary">pagamento único de R$ 29,90</strong>
+              O melhor custo-benefício do mercado: <strong className="text-primary">apenas R$ 97/ano</strong>
             </p>
           </div>
         </div>
@@ -773,10 +773,10 @@ const Landing = () => {
 
                 <div className="pt-4">
                   <div className="flex items-baseline justify-center gap-2 mb-2">
-                    <span className="text-xl text-muted-foreground line-through">R$ 97,00</span>
-                    <span className="text-5xl font-bold text-primary">R$ 29,90</span>
+                    <span className="text-xl text-muted-foreground line-through">R$ 397,00</span>
+                    <span className="text-5xl font-bold text-primary">R$ 97,00</span>
                   </div>
-                  <p className="text-muted-foreground mb-6">Pagamento único • Acesso vitalício</p>
+                  <p className="text-muted-foreground mb-6">Pagamento anual • Acesso completo</p>
                   
                   <Button 
                     size="lg" 
