@@ -123,19 +123,22 @@ export function OrcamentoCard({ month, year, lancamentos }: OrcamentoCardProps) 
   };
 
   const getStatusIcon = (percentual: number) => {
-    if (percentual < 80) {
-      return <CheckCircle2 className="h-4 w-4 text-income" />;
-    } else if (percentual <= 100) {
+    if (percentual > 100) {
+      return <TrendingUp className="h-4 w-4 text-expense" />;
+    } else if (percentual === 100) {
+      return <CheckCircle2 className="h-4 w-4 text-primary" />;
+    } else if (percentual >= 80) {
       return <AlertTriangle className="h-4 w-4 text-yellow-500" />;
     } else {
-      return <TrendingUp className="h-4 w-4 text-expense" />;
+      return <CheckCircle2 className="h-4 w-4 text-income" />;
     }
   };
 
   const getBarColor = (percentual: number) => {
-    if (percentual < 80) return 'hsl(145, 65%, 42%)';
-    if (percentual <= 100) return 'hsl(45, 93%, 47%)';
-    return 'hsl(0, 75%, 55%)';
+    if (percentual > 100) return 'hsl(0, 75%, 55%)';
+    if (percentual === 100) return 'hsl(var(--primary))';
+    if (percentual >= 80) return 'hsl(45, 93%, 47%)';
+    return 'hsl(145, 65%, 42%)';
   };
 
   if (loading) {
