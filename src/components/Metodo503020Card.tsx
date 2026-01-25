@@ -3,9 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { Settings2, Home, ShoppingBag, PiggyBank, TrendingUp, TrendingDown, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Settings2, Home, ShoppingBag, PiggyBank, CheckCircle2, AlertTriangle, TrendingUp } from 'lucide-react';
 import { ConfigRendaDialog } from './ConfigRendaDialog';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 interface Metodo503020CardProps {
   month: string;
@@ -13,16 +12,28 @@ interface Metodo503020CardProps {
   lancamentos: Array<{
     tipo: string;
     valor: number;
+    categoria_id?: string | null;
     categorias: { nome: string; grupo_50_30_20?: string | null } | null;
   }>;
+}
+
+interface Projecao {
+  categoria_id: string;
+  valor_projetado: number;
+}
+
+interface Categoria {
+  id: string;
+  grupo_50_30_20: string | null;
 }
 
 interface GrupoData {
   nome: string;
   label: string;
-  valor: number;
-  percentual: number;
-  ideal: number;
+  idealPercent: number;
+  idealValor: number;
+  orcado: number;
+  realizado: number;
   color: string;
   icon: React.ReactNode;
 }
@@ -52,24 +63,38 @@ export function Metodo503020Card({ month, year, lancamentos }: Metodo503020CardP
   const { user } = useAuth();
   const [configOpen, setConfigOpen] = useState(false);
   const [config, setConfig] = useState<{ renda_mensal_fixa: number; usar_renda_fixa: boolean } | null>(null);
+  const [projecoes, setProjecoes] = useState<Projecao[]>([]);
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     if (user) {
-      fetchConfig();
+      fetchData();
     }
-  }, [user, refreshKey]);
+  }, [user, refreshKey, month, year]);
 
-  const fetchConfig = async () => {
-    const { data } = await supabase
-      .from('configuracoes_usuario')
-      .select('renda_mensal_fixa, usar_renda_fixa')
-      .eq('usuario_id', user?.id)
-      .maybeSingle();
-    
-    if (data) {
-      setConfig(data);
-    }
+  const fetchData = async () => {
+    const [configRes, projecoesRes, categoriasRes] = await Promise.all([
+      supabase
+        .from('configuracoes_usuario')
+        .select('renda_mensal_fixa, usar_renda_fixa')
+        .eq('usuario_id', user?.id)
+        .maybeSingle(),
+      supabase
+        .from('projecoes')
+        .select('categoria_id, valor_projetado')
+        .eq('usuario_id', user?.id)
+        .eq('mes', parseInt(month))
+        .eq('ano', parseInt(year)),
+      supabase
+        .from('categorias')
+        .select('id, grupo_50_30_20')
+        .eq('usuario_id', user?.id),
+    ]);
+
+    if (configRes.data) setConfig(configRes.data);
+    setProjecoes(projecoesRes.data || []);
+    setCategorias(categoriasRes.data || []);
   };
 
   const { grupos, baseRenda, temDados } = useMemo(() => {
@@ -82,13 +107,20 @@ export function Metodo503020Card({ month, year, lancamentos }: Metodo503020CardP
       ? config.renda_mensal_fixa
       : receitasMes;
 
-    // Calculate spending by grupo
-    const gastosPorGrupo: Record<string, number> = {
-      necessidade: 0,
-      desejo: 0,
-      poupanca: 0,
-    };
+    // Mapa de categoria -> grupo
+    const categoriaGrupoMap = new Map(categorias.map((c) => [c.id, c.grupo_50_30_20 || 'desejo']));
 
+    // Calcular orçado por grupo (projeções)
+    const orcadoPorGrupo: Record<string, number> = { necessidade: 0, desejo: 0, poupanca: 0 };
+    projecoes.forEach((p) => {
+      const grupo = categoriaGrupoMap.get(p.categoria_id) || 'desejo';
+      if (orcadoPorGrupo[grupo] !== undefined) {
+        orcadoPorGrupo[grupo] += Number(p.valor_projetado);
+      }
+    });
+
+    // Calculate spending by grupo (realizado)
+    const gastosPorGrupo: Record<string, number> = { necessidade: 0, desejo: 0, poupanca: 0 };
     lancamentos.forEach((l) => {
       if (l.tipo === 'despesa') {
         const grupo = l.categorias?.grupo_50_30_20 || 'desejo';
@@ -100,31 +132,25 @@ export function Metodo503020Card({ month, year, lancamentos }: Metodo503020CardP
 
     // Build grupos data
     const grupos: GrupoData[] = Object.entries(GRUPO_CONFIG).map(([key, cfg]) => {
-      const valor = gastosPorGrupo[key] || 0;
-      const percentual = baseRenda > 0 ? (valor / baseRenda) * 100 : 0;
+      const idealValor = (baseRenda * cfg.ideal) / 100;
+      const orcado = orcadoPorGrupo[key] || 0;
+      const realizado = gastosPorGrupo[key] || 0;
       return {
         nome: key,
         label: cfg.label,
-        valor,
-        percentual,
-        ideal: cfg.ideal,
+        idealPercent: cfg.ideal,
+        idealValor,
+        orcado,
+        realizado,
         color: cfg.color,
         icon: cfg.icon,
       };
     });
 
-    const temDados = baseRenda > 0 || Object.values(gastosPorGrupo).some(v => v > 0);
+    const temDados = baseRenda > 0 || Object.values(orcadoPorGrupo).some(v => v > 0);
 
     return { grupos, baseRenda, temDados };
-  }, [lancamentos, config]);
-
-  const pieData = useMemo(() => {
-    return grupos.filter(g => g.valor > 0).map(g => ({
-      name: g.label,
-      value: g.valor,
-      color: g.color,
-    }));
-  }, [grupos]);
+  }, [lancamentos, config, projecoes, categorias]);
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', {
@@ -133,22 +159,16 @@ export function Metodo503020Card({ month, year, lancamentos }: Metodo503020CardP
     }).format(value);
   };
 
-  const getStatusIcon = (percentual: number, ideal: number) => {
-    const diff = percentual - ideal;
+  const getStatusIcon = (orcado: number, ideal: number) => {
+    if (ideal === 0) return null;
+    const diff = ((orcado - ideal) / ideal) * 100;
     if (diff <= 0) {
       return <CheckCircle2 className="h-4 w-4 text-income" />;
-    } else if (diff <= 10) {
-      return <AlertTriangle className="h-4 w-4 text-yellow-500" />;
+    } else if (diff <= 20) {
+      return <AlertTriangle className="h-4 w-4 text-amber-500" />;
     } else {
       return <TrendingUp className="h-4 w-4 text-expense" />;
     }
-  };
-
-  const getBarColor = (percentual: number, ideal: number, baseColor: string) => {
-    const diff = percentual - ideal;
-    if (diff <= 0) return baseColor;
-    if (diff <= 10) return 'hsl(45, 93%, 47%)';
-    return 'hsl(0, 75%, 55%)';
   };
 
   return (
@@ -168,7 +188,7 @@ export function Metodo503020Card({ month, year, lancamentos }: Metodo503020CardP
           {!temDados ? (
             <div className="flex flex-col items-center justify-center py-6 text-center">
               <p className="text-muted-foreground text-sm">
-                Cadastre receitas e despesas para ver a análise
+                Configure sua renda para ver a análise
               </p>
               <Button 
                 variant="link" 
@@ -181,79 +201,92 @@ export function Metodo503020Card({ month, year, lancamentos }: Metodo503020CardP
             </div>
           ) : (
             <>
-              {/* Pie Chart */}
-              {pieData.length > 0 && (
-                <div className="h-32">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={pieData}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={30}
-                        outerRadius={55}
-                        paddingAngle={3}
-                        dataKey="value"
-                      >
-                        {pieData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip 
-                        formatter={(value: number) => formatCurrency(value)}
-                        contentStyle={{ 
-                          backgroundColor: 'hsl(var(--card))', 
-                          border: '1px solid hsl(var(--border))',
-                          borderRadius: '8px',
-                          fontSize: '12px'
-                        }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
+              {/* Legenda */}
+              <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground border-b border-border pb-2">
+                <div className="flex items-center gap-1">
+                  <div className="h-2 w-2 rounded-full bg-muted-foreground/30" />
+                  <span>Ideal</span>
                 </div>
-              )}
+                <div className="flex items-center gap-1">
+                  <div className="h-2 w-2 rounded-full bg-primary" />
+                  <span>Orçado</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <div className="h-2 w-2 rounded-full bg-foreground" />
+                  <span>Gasto</span>
+                </div>
+              </div>
 
-              {/* Progress Bars */}
-              <div className="space-y-3">
-                {grupos.map((grupo) => (
-                  <div key={grupo.nome} className="space-y-1">
-                    <div className="flex items-center justify-between text-sm">
-                      <div className="flex items-center gap-2">
-                        <div 
-                          className="flex h-6 w-6 items-center justify-center rounded-full"
-                          style={{ backgroundColor: `${grupo.color}20` }}
-                        >
-                          <span style={{ color: grupo.color }}>{grupo.icon}</span>
+              {/* Grupos */}
+              <div className="space-y-4">
+                {grupos.map((grupo) => {
+                  const orcadoPercent = grupo.idealValor > 0 ? (grupo.orcado / grupo.idealValor) * 100 : 0;
+                  const realizadoPercent = grupo.idealValor > 0 ? (grupo.realizado / grupo.idealValor) * 100 : 0;
+                  
+                  return (
+                    <div key={grupo.nome} className="space-y-2">
+                      <div className="flex items-center justify-between text-sm">
+                        <div className="flex items-center gap-2">
+                          <div 
+                            className="flex h-6 w-6 items-center justify-center rounded-full"
+                            style={{ backgroundColor: `${grupo.color}20` }}
+                          >
+                            <span style={{ color: grupo.color }}>{grupo.icon}</span>
+                          </div>
+                          <span className="font-medium">{grupo.label}</span>
                         </div>
-                        <span className="font-medium">{grupo.label}</span>
+                        <div className="flex items-center gap-1">
+                          <span className="text-muted-foreground text-xs">
+                            {grupo.idealPercent}%
+                          </span>
+                          {getStatusIcon(grupo.orcado, grupo.idealValor)}
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-muted-foreground text-xs">
-                          {grupo.percentual.toFixed(0)}% / {grupo.ideal}%
-                        </span>
-                        {getStatusIcon(grupo.percentual, grupo.ideal)}
+                      
+                      {/* Valores */}
+                      <div className="grid grid-cols-3 gap-1 text-xs">
+                        <div className="text-center">
+                          <div className="text-muted-foreground">Ideal</div>
+                          <div className="font-medium text-foreground/70">{formatCurrency(grupo.idealValor)}</div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-muted-foreground">Orçado</div>
+                          <div className={`font-medium ${grupo.orcado > grupo.idealValor ? 'text-expense' : 'text-primary'}`}>
+                            {formatCurrency(grupo.orcado)}
+                          </div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-muted-foreground">Gasto</div>
+                          <div className={`font-medium ${grupo.realizado > grupo.orcado ? 'text-expense' : 'text-income'}`}>
+                            {formatCurrency(grupo.realizado)}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Barra visual */}
+                      <div className="relative h-2 rounded-full bg-muted overflow-hidden">
+                        {/* Orçado (fundo) */}
+                        <div 
+                          className="absolute h-full rounded-full bg-primary/40 transition-all duration-500"
+                          style={{ width: `${Math.min(orcadoPercent, 100)}%` }}
+                        />
+                        {/* Realizado (frente) */}
+                        <div 
+                          className="absolute h-full rounded-full transition-all duration-500"
+                          style={{ 
+                            width: `${Math.min(realizadoPercent, 100)}%`,
+                            backgroundColor: grupo.realizado > grupo.orcado ? 'hsl(0, 75%, 55%)' : grupo.color
+                          }}
+                        />
+                        {/* Marcador 100% ideal */}
+                        <div 
+                          className="absolute top-0 bottom-0 w-0.5 bg-foreground/50 z-10"
+                          style={{ left: '100%', transform: 'translateX(-2px)' }}
+                        />
                       </div>
                     </div>
-                    <div className="relative h-2 rounded-full bg-muted overflow-hidden">
-                      {/* Ideal marker */}
-                      <div 
-                        className="absolute top-0 bottom-0 w-0.5 bg-foreground/40 z-10"
-                        style={{ left: `${Math.min(grupo.ideal, 100)}%` }}
-                      />
-                      {/* Actual bar */}
-                      <div 
-                        className="h-full rounded-full transition-all duration-500"
-                        style={{ 
-                          width: `${Math.min(grupo.percentual, 100)}%`,
-                          backgroundColor: getBarColor(grupo.percentual, grupo.ideal, grupo.color)
-                        }}
-                      />
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {formatCurrency(grupo.valor)}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Base info */}
