@@ -3,11 +3,14 @@ import { useAuth } from '@/contexts/AuthContext';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
-import { Target, TrendingUp, TrendingDown, Wallet, AlertTriangle, CheckCircle, Loader2, BarChart3, Repeat, Activity } from 'lucide-react';
+import { Target, TrendingUp, TrendingDown, Wallet, AlertTriangle, CheckCircle, Loader2, BarChart3, Repeat, Activity, Copy } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, BarChart, Bar } from 'recharts';
+import { CopiarOrcamentoDialog } from '@/components/CopiarOrcamentoDialog';
+import { Tooltip as TooltipUI, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface Projecao {
   id: string;
@@ -68,6 +71,7 @@ export default function Orcamento() {
   const [lancamentos, setLancamentos] = useState<Lancamento[]>([]);
   const [loading, setLoading] = useState(true);
   const [filtroNatureza, setFiltroNatureza] = useState<'todas' | 'fixa' | 'variavel'>('todas');
+  const [copiarDialogOpen, setCopiarDialogOpen] = useState(false);
 
   const anos = Array.from({ length: 5 }, (_, i) => currentDate.getFullYear() - 2 + i);
 
@@ -246,6 +250,22 @@ export default function Orcamento() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <TooltipProvider>
+              <TooltipUI>
+                <TooltipTrigger asChild>
+                  <Button 
+                    variant="outline" 
+                    size="icon"
+                    onClick={() => setCopiarDialogOpen(true)}
+                  >
+                    <Copy className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Copiar orçamento do mês anterior</p>
+                </TooltipContent>
+              </TooltipUI>
+            </TooltipProvider>
             <Select value={filtroNatureza} onValueChange={(v: 'todas' | 'fixa' | 'variavel') => setFiltroNatureza(v)}>
               <SelectTrigger className="w-[130px] bg-background">
                 <SelectValue />
@@ -296,6 +316,15 @@ export default function Orcamento() {
             </Select>
           </div>
         </div>
+
+        {/* Dialog para copiar orçamento */}
+        <CopiarOrcamentoDialog
+          open={copiarDialogOpen}
+          onOpenChange={setCopiarDialogOpen}
+          mesDestino={mes}
+          anoDestino={ano}
+          onSuccess={fetchData}
+        />
 
         {loading ? (
           <div className="flex h-64 items-center justify-center">
