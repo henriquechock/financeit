@@ -4,7 +4,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
-import { Target, TrendingUp, TrendingDown, Wallet, AlertTriangle, CheckCircle, Loader2, BarChart3 } from 'lucide-react';
+import { Target, TrendingUp, TrendingDown, Wallet, AlertTriangle, CheckCircle, Loader2, BarChart3, Repeat, Activity } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, BarChart, Bar } from 'recharts';
@@ -21,6 +21,7 @@ interface Categoria {
   id: string;
   nome: string;
   tipo: string;
+  natureza: string;
 }
 
 interface Lancamento {
@@ -33,6 +34,7 @@ interface OrcamentoItem {
   categoriaId: string;
   categoriaNome: string;
   tipo: string;
+  natureza: string;
   orcado: number;
   gasto: number;
   diferenca: number;
@@ -65,6 +67,7 @@ export default function Orcamento() {
   const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [lancamentos, setLancamentos] = useState<Lancamento[]>([]);
   const [loading, setLoading] = useState(true);
+  const [filtroNatureza, setFiltroNatureza] = useState<'todas' | 'fixa' | 'variavel'>('todas');
 
   const anos = Array.from({ length: 5 }, (_, i) => currentDate.getFullYear() - 2 + i);
 
@@ -111,7 +114,7 @@ export default function Orcamento() {
         .or(ultimos6Meses.map(m => `and(mes.eq.${m.mes},ano.eq.${m.ano})`).join(',')),
       supabase
         .from('categorias')
-        .select('*')
+        .select('id, nome, tipo, natureza')
         .eq('usuario_id', user?.id),
       supabase
         .from('lancamentos')
@@ -158,6 +161,7 @@ export default function Orcamento() {
         categoriaId: proj.categoria_id,
         categoriaNome: categoria.nome,
         tipo: categoria.tipo,
+        natureza: categoria.natureza || 'variavel',
         orcado: proj.valor_projetado,
         gasto: gastosCategoria,
         diferenca,
@@ -168,15 +172,21 @@ export default function Orcamento() {
     return items;
   }, [projecoes, categorias, lancamentos]);
 
-  // Totais
+  // Dados filtrados por natureza
+  const orcamentoFiltrado = useMemo(() => {
+    if (filtroNatureza === 'todas') return orcamentoData;
+    return orcamentoData.filter(item => item.natureza === filtroNatureza);
+  }, [orcamentoData, filtroNatureza]);
+
+  // Totais (baseado nos dados filtrados)
   const totais = useMemo(() => {
-    const totalOrcado = orcamentoData.reduce((sum, item) => sum + item.orcado, 0);
-    const totalGasto = orcamentoData.reduce((sum, item) => sum + item.gasto, 0);
+    const totalOrcado = orcamentoFiltrado.reduce((sum, item) => sum + item.orcado, 0);
+    const totalGasto = orcamentoFiltrado.reduce((sum, item) => sum + item.gasto, 0);
     const saldo = totalOrcado - totalGasto;
     const percentualGeral = totalOrcado > 0 ? (totalGasto / totalOrcado) * 100 : 0;
 
     return { totalOrcado, totalGasto, saldo, percentualGeral };
-  }, [orcamentoData]);
+  }, [orcamentoFiltrado]);
 
   // Dados para o gráfico de evolução
   const chartData = useMemo(() => {
@@ -221,8 +231,8 @@ export default function Orcamento() {
     }).format(value);
   };
 
-  const despesasOrcamento = orcamentoData.filter((item) => item.tipo === 'despesa');
-  const receitasOrcamento = orcamentoData.filter((item) => item.tipo === 'receita');
+  const despesasOrcamento = orcamentoFiltrado.filter((item) => item.tipo === 'despesa');
+  const receitasOrcamento = orcamentoFiltrado.filter((item) => item.tipo === 'receita');
 
   return (
     <AppLayout>
@@ -235,7 +245,31 @@ export default function Orcamento() {
               Compare o planejado vs realizado por categoria
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Select value={filtroNatureza} onValueChange={(v: 'todas' | 'fixa' | 'variavel') => setFiltroNatureza(v)}>
+              <SelectTrigger className="w-[130px] bg-background">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-popover">
+                <SelectItem value="todas">
+                  <span className="flex items-center gap-2">
+                    Todas
+                  </span>
+                </SelectItem>
+                <SelectItem value="fixa">
+                  <span className="flex items-center gap-2">
+                    <Repeat className="h-4 w-4 text-primary" />
+                    Fixas
+                  </span>
+                </SelectItem>
+                <SelectItem value="variavel">
+                  <span className="flex items-center gap-2">
+                    <Activity className="h-4 w-4 text-muted-foreground" />
+                    Variáveis
+                  </span>
+                </SelectItem>
+              </SelectContent>
+            </Select>
             <Select value={mes.toString()} onValueChange={(v) => setMes(parseInt(v))}>
               <SelectTrigger className="w-[140px] bg-background">
                 <SelectValue />
@@ -267,7 +301,7 @@ export default function Orcamento() {
           <div className="flex h-64 items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
-        ) : orcamentoData.length === 0 ? (
+        ) : orcamentoFiltrado.length === 0 ? (
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-16">
               <Target className="h-16 w-16 text-muted-foreground/50 mb-4" />
