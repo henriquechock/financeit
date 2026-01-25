@@ -10,7 +10,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Tag, TrendingUp, TrendingDown, Loader2, Target } from 'lucide-react';
+import { Plus, Pencil, Trash2, Tag, TrendingUp, TrendingDown, Loader2, Target, Repeat, Activity } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { OrcamentoDialog } from '@/components/OrcamentoDialog';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -18,6 +19,7 @@ interface Categoria {
   id: string;
   nome: string;
   tipo: string;
+  natureza: string;
   criado_em: string;
 }
 
@@ -34,6 +36,7 @@ export default function Categorias() {
   // Form state
   const [nome, setNome] = useState('');
   const [tipo, setTipo] = useState<'receita' | 'despesa'>('despesa');
+  const [natureza, setNatureza] = useState<'fixa' | 'variavel'>('variavel');
 
   useEffect(() => {
     if (user) {
@@ -74,7 +77,7 @@ export default function Categorias() {
     if (editingCategoria) {
       const { error } = await supabase
         .from('categorias')
-        .update({ nome: nome.trim(), tipo })
+        .update({ nome: nome.trim(), tipo, natureza })
         .eq('id', editingCategoria.id);
 
       if (error) {
@@ -90,7 +93,8 @@ export default function Categorias() {
         .insert({ 
           usuario_id: user?.id,
           nome: nome.trim(), 
-          tipo 
+          tipo,
+          natureza 
         });
 
       if (error) {
@@ -110,6 +114,7 @@ export default function Categorias() {
     setEditingCategoria(categoria);
     setNome(categoria.nome);
     setTipo(categoria.tipo as 'receita' | 'despesa');
+    setNatureza((categoria.natureza as 'fixa' | 'variavel') || 'variavel');
     setDialogOpen(true);
   };
 
@@ -131,6 +136,7 @@ export default function Categorias() {
   const resetForm = () => {
     setNome('');
     setTipo('despesa');
+    setNatureza('variavel');
     setEditingCategoria(null);
   };
 
@@ -198,6 +204,28 @@ export default function Categorias() {
                     </SelectContent>
                   </Select>
                 </div>
+                <div className="space-y-2">
+                  <Label>Natureza</Label>
+                  <Select value={natureza} onValueChange={(value: 'fixa' | 'variavel') => setNatureza(value)}>
+                    <SelectTrigger className="bg-background">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-popover">
+                      <SelectItem value="fixa">
+                        <span className="flex items-center gap-2">
+                          <Repeat className="h-4 w-4 text-primary" />
+                          Fixa
+                        </span>
+                      </SelectItem>
+                      <SelectItem value="variavel">
+                        <span className="flex items-center gap-2">
+                          <Activity className="h-4 w-4 text-muted-foreground" />
+                          Variável
+                        </span>
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
                 <DialogFooter>
                   <Button type="submit" disabled={submitting}>
                     {submitting ? (
@@ -242,6 +270,13 @@ export default function Categorias() {
                       <div className="flex items-center gap-3">
                         <Tag className="h-4 w-4 text-income" />
                         <span className="font-medium text-foreground">{cat.nome}</span>
+                        <Badge variant={cat.natureza === 'fixa' ? 'default' : 'secondary'} className="text-xs">
+                          {cat.natureza === 'fixa' ? (
+                            <><Repeat className="h-3 w-3 mr-1" />Fixa</>
+                          ) : (
+                            <><Activity className="h-3 w-3 mr-1" />Variável</>
+                          )}
+                        </Badge>
                       </div>
                       <div className="flex gap-1">
                         <Tooltip>
@@ -314,6 +349,13 @@ export default function Categorias() {
                       <div className="flex items-center gap-3">
                         <Tag className="h-4 w-4 text-expense" />
                         <span className="font-medium text-foreground">{cat.nome}</span>
+                        <Badge variant={cat.natureza === 'fixa' ? 'default' : 'secondary'} className="text-xs">
+                          {cat.natureza === 'fixa' ? (
+                            <><Repeat className="h-3 w-3 mr-1" />Fixa</>
+                          ) : (
+                            <><Activity className="h-3 w-3 mr-1" />Variável</>
+                          )}
+                        </Badge>
                       </div>
                       <div className="flex gap-1">
                         <Tooltip>
