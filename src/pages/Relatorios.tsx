@@ -15,6 +15,7 @@ import {
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Metodo503020Relatorio } from '@/components/Metodo503020Relatorio';
+import { SugestoesCorteCard } from '@/components/SugestoesCorteCard';
 
 interface Lancamento {
   id: string;
@@ -123,6 +124,64 @@ export default function Relatorios() {
       resultado,
     };
   }, [lancamentos]);
+
+  // Dados para o componente de sugestões de corte
+  const gruposParaSugestoes = useMemo(() => {
+    const baseRenda = config?.usar_renda_fixa && config.renda_mensal_fixa > 0
+      ? config.renda_mensal_fixa
+      : dreData.totalReceitas;
+
+    // Group expenses by grupo 50-30-20
+    const gastosPorGrupo: Record<string, number> = {
+      necessidade: 0,
+      desejo: 0,
+      poupanca: 0,
+    };
+
+    const categoriasPorGrupo: Record<string, Record<string, number>> = {
+      necessidade: {},
+      desejo: {},
+      poupanca: {},
+    };
+
+    lancamentos.forEach((l) => {
+      if (l.tipo === 'despesa') {
+        const grupo = l.categorias?.grupo_50_30_20 || 'desejo';
+        const catNome = l.categorias?.nome || 'Sem categoria';
+        const valor = Number(l.valor);
+        
+        if (gastosPorGrupo[grupo] !== undefined) {
+          gastosPorGrupo[grupo] += valor;
+          categoriasPorGrupo[grupo][catNome] = (categoriasPorGrupo[grupo][catNome] || 0) + valor;
+        }
+      }
+    });
+
+    const GRUPO_CONFIG = {
+      necessidade: { label: 'Necessidades', ideal: 50 },
+      desejo: { label: 'Desejos', ideal: 30 },
+      poupanca: { label: 'Poupança', ideal: 20 },
+    };
+
+    const grupos = Object.entries(GRUPO_CONFIG).map(([key, cfg]) => {
+      const valor = gastosPorGrupo[key] || 0;
+      const percentual = baseRenda > 0 ? (valor / baseRenda) * 100 : 0;
+      const categorias = Object.entries(categoriasPorGrupo[key])
+        .map(([nome, v]) => ({ nome, valor: v }))
+        .sort((a, b) => b.valor - a.valor);
+      
+      return {
+        nome: key,
+        label: cfg.label,
+        valor,
+        percentual,
+        ideal: cfg.ideal,
+        categorias,
+      };
+    });
+
+    return { grupos, baseRenda };
+  }, [lancamentos, dreData.totalReceitas, config]);
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', {
@@ -320,6 +379,14 @@ export default function Relatorios() {
                 lancamentos={lancamentos}
                 totalReceitas={dreData.totalReceitas}
                 config={config}
+              />
+            </div>
+
+            {/* Sugestões de Corte com IA */}
+            <div className="mt-8">
+              <SugestoesCorteCard 
+                grupos={gruposParaSugestoes.grupos}
+                baseRenda={gruposParaSugestoes.baseRenda}
               />
             </div>
           </>
