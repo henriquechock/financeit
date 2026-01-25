@@ -98,50 +98,61 @@ export default function Orcamento() {
   const fetchData = async () => {
     setLoading(true);
     
-    // Calcular range de datas para os últimos 6 meses
-    const dataInicio = new Date(ano, mes - 6, 1);
-    const dataFim = new Date(ano, mes, 0);
-    
-    // Buscar projeções do mês/ano selecionado
-    const [projecoesRes, historicoProjecoesRes, categoriasRes, lancamentosRes, historicoLancamentosRes] = await Promise.all([
-      supabase
-        .from('projecoes')
-        .select('*')
-        .eq('usuario_id', user?.id)
-        .eq('mes', mes)
-        .eq('ano', ano),
-      // Histórico de projeções (últimos 6 meses)
-      supabase
-        .from('projecoes')
-        .select('*')
-        .eq('usuario_id', user?.id)
-        .or(ultimos6Meses.map(m => `and(mes.eq.${m.mes},ano.eq.${m.ano})`).join(',')),
-      supabase
-        .from('categorias')
-        .select('id, nome, tipo, natureza')
-        .eq('usuario_id', user?.id),
-      supabase
-        .from('lancamentos')
-        .select('categoria_id, valor, tipo')
-        .eq('usuario_id', user?.id)
-        .gte('data', `${ano}-${String(mes).padStart(2, '0')}-01`)
-        .lt('data', mes === 12 ? `${ano + 1}-01-01` : `${ano}-${String(mes + 1).padStart(2, '0')}-01`),
-      // Histórico de lançamentos (últimos 6 meses)
-      supabase
-        .from('lancamentos')
-        .select('categoria_id, valor, tipo, data')
-        .eq('usuario_id', user?.id)
-        .gte('data', `${dataInicio.getFullYear()}-${String(dataInicio.getMonth() + 1).padStart(2, '0')}-01`)
-        .lte('data', `${dataFim.getFullYear()}-${String(dataFim.getMonth() + 1).padStart(2, '0')}-${dataFim.getDate()}`)
-    ]);
+    try {
+      // Calcular range de datas para os últimos 6 meses
+      const dataInicio = new Date(ano, mes - 6, 1);
+      const dataFim = new Date(ano, mes, 0);
+      
+      // Calcular últimos 6 meses inline para evitar problemas de dependência
+      const meses6 = [];
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(ano, mes - 1 - i, 1);
+        meses6.push({ mes: d.getMonth() + 1, ano: d.getFullYear() });
+      }
+      
+      // Buscar projeções do mês/ano selecionado
+      const [projecoesRes, historicoProjecoesRes, categoriasRes, lancamentosRes, historicoLancamentosRes] = await Promise.all([
+        supabase
+          .from('projecoes')
+          .select('*')
+          .eq('usuario_id', user?.id)
+          .eq('mes', mes)
+          .eq('ano', ano),
+        // Histórico de projeções (últimos 6 meses)
+        supabase
+          .from('projecoes')
+          .select('*')
+          .eq('usuario_id', user?.id)
+          .or(meses6.map(m => `and(mes.eq.${m.mes},ano.eq.${m.ano})`).join(',')),
+        supabase
+          .from('categorias')
+          .select('id, nome, tipo, natureza')
+          .eq('usuario_id', user?.id),
+        supabase
+          .from('lancamentos')
+          .select('categoria_id, valor, tipo')
+          .eq('usuario_id', user?.id)
+          .gte('data', `${ano}-${String(mes).padStart(2, '0')}-01`)
+          .lt('data', mes === 12 ? `${ano + 1}-01-01` : `${ano}-${String(mes + 1).padStart(2, '0')}-01`),
+        // Histórico de lançamentos (últimos 6 meses)
+        supabase
+          .from('lancamentos')
+          .select('categoria_id, valor, tipo, data')
+          .eq('usuario_id', user?.id)
+          .gte('data', `${dataInicio.getFullYear()}-${String(dataInicio.getMonth() + 1).padStart(2, '0')}-01`)
+          .lte('data', `${dataFim.getFullYear()}-${String(dataFim.getMonth() + 1).padStart(2, '0')}-${dataFim.getDate()}`)
+      ]);
 
-    if (projecoesRes.data) setProjecoes(projecoesRes.data);
-    if (historicoProjecoesRes.data) setHistoricoProjecoes(historicoProjecoesRes.data);
-    if (categoriasRes.data) setCategorias(categoriasRes.data);
-    if (lancamentosRes.data) setLancamentos(lancamentosRes.data);
-    if (historicoLancamentosRes.data) setHistoricoLancamentos(historicoLancamentosRes.data);
-
-    setLoading(false);
+      setProjecoes(projecoesRes.data || []);
+      setHistoricoProjecoes(historicoProjecoesRes.data || []);
+      setCategorias(categoriasRes.data || []);
+      setLancamentos(lancamentosRes.data || []);
+      setHistoricoLancamentos(historicoLancamentosRes.data || []);
+    } catch (error) {
+      console.error('Error fetching data:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Calcular dados do orçamento
