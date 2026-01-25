@@ -40,6 +40,7 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedCartao, setSelectedCartao] = useState<CartaoCredito | null>(null);
+  const [gastosHojeCartao, setGastosHojeCartao] = useState(0);
 
   useEffect(() => {
     if (user) {
@@ -58,8 +59,27 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
 
     if (!error && data) {
       setCartoes(data);
+      // Se houver cartões, buscar gastos de hoje do primeiro cartão
+      if (data.length > 0) {
+        fetchGastosHojeCartao(data[0].id);
+      }
     }
     setLoading(false);
+  };
+
+  const fetchGastosHojeCartao = async (cartaoId: string) => {
+    const hoje = format(new Date(), 'yyyy-MM-dd');
+    const { data, error } = await supabase
+      .from('lancamentos')
+      .select('valor')
+      .eq('usuario_id', user?.id)
+      .eq('cartao_id', cartaoId)
+      .eq('data', hoje);
+
+    if (!error && data) {
+      const total = data.reduce((sum, l) => sum + Number(l.valor), 0);
+      setGastosHojeCartao(total);
+    }
   };
 
   const calcularDataFechamento = (diaFechamento: number): Date => {
@@ -167,8 +187,9 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
   const diasRestantes = calcularDiasRestantes(dataFechamento);
   const limiteDisponivel = calcularLimiteDisponivel(Number(cartao.limite_total), Number(cartao.valor_gasto_fatura));
   const gastoDiarioPermitido = calcularGastoDiario(limiteDisponivel, diasRestantes);
-  const percentualUsado = (Number(cartao.valor_gasto_fatura) / Number(cartao.limite_total)) * 100;
-  const alertStatus = getAlertStatus(gastosHoje, gastoDiarioPermitido);
+  // Calcular gastos de hoje usando os lançamentos vinculados ao cartão
+  const gastosDia = gastosHojeCartao > 0 ? gastosHojeCartao : gastosHoje;
+  const alertStatus = getAlertStatus(gastosDia, gastoDiarioPermitido);
   const AlertIcon = alertStatus.icon;
 
   return (

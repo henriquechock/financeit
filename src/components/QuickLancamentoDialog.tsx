@@ -19,6 +19,13 @@ interface Categoria {
   tipo: string;
 }
 
+interface CartaoCredito {
+  id: string;
+  nome: string;
+  cor: string | null;
+  valor_gasto_fatura: number;
+}
+
 interface QuickLancamentoDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -29,11 +36,14 @@ interface QuickLancamentoDialogProps {
 export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: QuickLancamentoDialogProps) {
   const { user } = useAuth();
   const [categorias, setCategorias] = useState<Categoria[]>([]);
+  const [cartoes, setCartoes] = useState<CartaoCredito[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [parcelado, setParcelado] = useState(false);
   const [numeroParcelas, setNumeroParcelas] = useState(2);
   const [despesaFixa, setDespesaFixa] = useState(false);
   const [mesesFixo, setMesesFixo] = useState(12);
+  const [gastoCartao, setGastoCartao] = useState(false);
+  const [cartaoSelecionado, setCartaoSelecionado] = useState('');
   const [formData, setFormData] = useState({
     categoria_id: '',
     valor: '',
@@ -44,8 +54,11 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
   useEffect(() => {
     if (user && open) {
       fetchCategorias();
+      if (tipo === 'despesa') {
+        fetchCartoes();
+      }
     }
-  }, [user, open]);
+  }, [user, open, tipo]);
 
   useEffect(() => {
     if (open) {
@@ -59,6 +72,8 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
       setNumeroParcelas(2);
       setDespesaFixa(false);
       setMesesFixo(12);
+      setGastoCartao(false);
+      setCartaoSelecionado('');
     }
   }, [open]);
 
@@ -72,6 +87,23 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
 
     if (!error && data) {
       setCategorias(data);
+    }
+  };
+
+  const fetchCartoes = async () => {
+    const { data, error } = await supabase
+      .from('cartoes_credito')
+      .select('id, nome, cor, valor_gasto_fatura')
+      .eq('usuario_id', user?.id)
+      .eq('ativo', true)
+      .order('nome');
+
+    if (!error && data) {
+      setCartoes(data);
+      // Auto-selecionar se só tiver um cartão
+      if (data.length === 1) {
+        setCartaoSelecionado(data[0].id);
+      }
     }
   };
 
@@ -99,7 +131,14 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
       return;
     }
 
+    if (gastoCartao && !cartaoSelecionado) {
+      toast.error('Selecione um cartão de crédito');
+      return;
+    }
+
     setSubmitting(true);
+
+    const cartaoId = gastoCartao ? cartaoSelecionado : null;
 
     try {
       if (parcelado && tipo === 'despesa') {
@@ -114,9 +153,10 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
             usuario_id: user?.id,
             categoria_id: formData.categoria_id,
             tipo,
-            valor: Math.round(valorParcela * 100) / 100, // Arredondar para 2 casas
+            valor: Math.round(valorParcela * 100) / 100,
             data: format(dataLancamento, 'yyyy-MM-dd'),
             descricao: `${descricaoBase}${descricaoBase ? ' - ' : ''}Parcela ${i + 1}/${numeroParcelas}`.trim(),
+            cartao_id: cartaoId,
           };
         });
 
@@ -133,12 +173,24 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
 
         if (error) throw error;
 
+        // Atualizar valor gasto no cartão (soma das parcelas que entram na fatura atual)
+        if (cartaoId) {
+          const cartao = cartoes.find(c => c.id === cartaoId);
+          if (cartao) {
+            // Apenas a primeira parcela entra na fatura atual
+            await supabase
+              .from('cartoes_credito')
+              .update({ valor_gasto_fatura: Number(cartao.valor_gasto_fatura) + valorParcela })
+              .eq('id', cartaoId);
+          }
+        }
+
         toast.success(`${numeroParcelas} parcelas criadas com sucesso!`);
       } else if (despesaFixa && tipo === 'despesa') {
         // Criar lançamentos fixos/recorrentes (mesmo valor todos os meses)
         const dataBase = parseLocalDate(formData.data);
         const descricaoBase = formData.descricao || '';
-        const grupoId = crypto.randomUUID(); // ID único para agrupar os lançamentos
+        const grupoId = crypto.randomUUID();
         
         const lancamentos = Array.from({ length: mesesFixo }, (_, i) => {
           const dataLancamento = addMonths(dataBase, i);
@@ -150,6 +202,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
             data: format(dataLancamento, 'yyyy-MM-dd'),
             descricao: descricaoBase || null,
             grupo_recorrente_id: grupoId,
+            cartao_id: cartaoId,
           };
         });
 
@@ -158,6 +211,17 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
           .insert(lancamentos);
 
         if (error) throw error;
+
+        // Atualizar valor gasto no cartão (apenas a primeira parcela do mês atual)
+        if (cartaoId) {
+          const cartao = cartoes.find(c => c.id === cartaoId);
+          if (cartao) {
+            await supabase
+              .from('cartoes_credito')
+              .update({ valor_gasto_fatura: Number(cartao.valor_gasto_fatura) + valorTotal })
+              .eq('id', cartaoId);
+          }
+        }
 
         toast.success(`Despesa fixa criada para ${mesesFixo} meses!`);
       } else {
@@ -171,9 +235,21 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
             valor: valorTotal,
             data: formData.data,
             descricao: formData.descricao || null,
+            cartao_id: cartaoId,
           });
 
         if (error) throw error;
+
+        // Atualizar valor gasto no cartão
+        if (cartaoId) {
+          const cartao = cartoes.find(c => c.id === cartaoId);
+          if (cartao) {
+            await supabase
+              .from('cartoes_credito')
+              .update({ valor_gasto_fatura: Number(cartao.valor_gasto_fatura) + valorTotal })
+              .eq('id', cartaoId);
+          }
+        }
 
         toast.success(`${tipo === 'receita' ? 'Receita' : 'Despesa'} criada!`);
       }
@@ -253,9 +329,52 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
             />
           </div>
 
-          {/* Parcelamento - apenas para despesas */}
+          {/* Opções de despesa - apenas para despesas */}
           {tipo === 'despesa' && (
             <div className="space-y-3 p-3 rounded-lg border bg-muted/30">
+              {/* Gasto no cartão */}
+              {cartoes.length > 0 && (
+                <>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <CreditCard className="h-4 w-4 text-primary" />
+                      <Label htmlFor="gastoCartao" className="cursor-pointer font-medium">
+                        Gasto no cartão de crédito
+                      </Label>
+                    </div>
+                    <Switch
+                      id="gastoCartao"
+                      checked={gastoCartao}
+                      onCheckedChange={setGastoCartao}
+                    />
+                  </div>
+
+                  {gastoCartao && (
+                    <div className="space-y-2 pt-2 border-t">
+                      <Label>Selecione o cartão</Label>
+                      <Select value={cartaoSelecionado} onValueChange={setCartaoSelecionado}>
+                        <SelectTrigger className="bg-background">
+                          <SelectValue placeholder="Escolha um cartão" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-popover">
+                          {cartoes.map((cartao) => (
+                            <SelectItem key={cartao.id} value={cartao.id}>
+                              <span className="flex items-center gap-2">
+                                <span 
+                                  className="w-3 h-3 rounded-full" 
+                                  style={{ backgroundColor: cartao.cor || 'hsl(var(--primary))' }} 
+                                />
+                                {cartao.nome}
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </>
+              )}
+
               {/* Despesa Fixa */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -315,9 +434,9 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
                 <>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <CreditCard className="h-4 w-4 text-primary" />
+                      <CreditCard className="h-4 w-4 text-muted-foreground" />
                       <Label htmlFor="parcelado" className="cursor-pointer font-medium">
-                        Parcelado no cartão
+                        Parcelado
                       </Label>
                     </div>
                     <Switch
