@@ -13,7 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, ArrowUpRight, ArrowDownRight, Calendar, Loader2, TrendingUp, TrendingDown, Check, ChevronsUpDown } from 'lucide-react';
+import { Plus, Pencil, Trash2, ArrowUpRight, ArrowDownRight, Calendar, Loader2, TrendingUp, TrendingDown, Check, ChevronsUpDown, Search, X } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn, parseLocalDate } from '@/lib/utils';
 
@@ -64,6 +64,7 @@ export default function Lancamentos() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingLancamento, setEditingLancamento] = useState<Lancamento | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [searchValue, setSearchValue] = useState('');
   
   // Nova categoria dialog
   const [novaCategoriaOpen, setNovaCategoriaOpen] = useState(false);
@@ -249,6 +250,17 @@ export default function Lancamentos() {
     setNovaCategoriaSubmitting(false);
   };
 
+  // Filtro por valor ou descrição
+  const filteredLancamentos = lancamentos.filter((lancamento) => {
+    if (!searchValue.trim()) return true;
+    const search = searchValue.toLowerCase().trim();
+    const valorFormatado = formatCurrency(lancamento.valor).toLowerCase();
+    const valorNumerico = lancamento.valor.toString();
+    const descricao = (lancamento.descricao || '').toLowerCase();
+    const categoria = (lancamento.categorias?.nome || '').toLowerCase();
+    return valorFormatado.includes(search) || valorNumerico.includes(search) || descricao.includes(search) || categoria.includes(search);
+  });
+
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', {
       style: 'currency',
@@ -267,7 +279,24 @@ export default function Lancamentos() {
               Gerencie suas receitas e despesas
             </p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Pesquisar valor, descrição..."
+                value={searchValue}
+                onChange={(e) => setSearchValue(e.target.value)}
+                className="pl-9 pr-9 w-48 sm:w-56 bg-card"
+              />
+              {searchValue && (
+                <button
+                  onClick={() => setSearchValue('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
             <Select value={selectedMonth} onValueChange={setSelectedMonth}>
               <SelectTrigger className="w-36 bg-card">
                 <Calendar className="mr-2 h-4 w-4" />
@@ -485,9 +514,9 @@ export default function Lancamentos() {
               <div className="flex h-32 items-center justify-center">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
-            ) : lancamentos.length > 0 ? (
+            ) : filteredLancamentos.length > 0 ? (
               <div className="space-y-3">
-                {lancamentos.map((lancamento) => (
+                {filteredLancamentos.map((lancamento) => (
                   <div
                     key={lancamento.id}
                     className="flex items-center justify-between p-4 rounded-lg bg-muted/50 hover:bg-muted transition-colors"
@@ -557,7 +586,7 @@ export default function Lancamentos() {
               </div>
             ) : (
               <div className="flex h-32 items-center justify-center text-muted-foreground">
-                Nenhum lançamento encontrado para este período
+                {searchValue ? 'Nenhum lançamento encontrado para a pesquisa' : 'Nenhum lançamento encontrado para este período'}
               </div>
             )}
           </CardContent>
