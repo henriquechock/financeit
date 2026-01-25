@@ -15,7 +15,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, ArrowUpRight, ArrowDownRight, Calendar, Loader2, TrendingUp, TrendingDown, Check, ChevronsUpDown } from 'lucide-react';
 import { format } from 'date-fns';
-import { cn } from '@/lib/utils';
+import { cn, parseLocalDate } from '@/lib/utils';
 
 interface Categoria {
   id: string;
@@ -507,7 +507,7 @@ export default function Lancamentos() {
                           {lancamento.categorias?.nome || 'Sem categoria'}
                         </p>
                         <p className="text-sm text-muted-foreground">
-                          {lancamento.descricao || format(new Date(lancamento.data), 'dd/MM/yyyy')}
+                          {lancamento.descricao || format(parseLocalDate(lancamento.data), 'dd/MM/yyyy')}
                         </p>
                       </div>
                     </div>
@@ -519,7 +519,7 @@ export default function Lancamentos() {
                           {lancamento.tipo === 'receita' ? '+' : '-'} {formatCurrency(Number(lancamento.valor))}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {format(new Date(lancamento.data), 'dd/MM/yyyy')}
+                          {format(parseLocalDate(lancamento.data), 'dd/MM/yyyy')}
                         </p>
                       </div>
                       <div className="flex gap-1">

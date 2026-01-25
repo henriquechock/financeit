@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Loader2, CreditCard } from 'lucide-react';
 import { format, addMonths } from 'date-fns';
+import { parseLocalDate } from '@/lib/utils';
 
 interface Categoria {
   id: string;
@@ -95,7 +96,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
       if (parcelado && tipo === 'despesa') {
         // Criar lançamentos parcelados
         const valorParcela = valorTotal / numeroParcelas;
-        const dataBase = new Date(formData.data);
+        const dataBase = parseLocalDate(formData.data);
         const descricaoBase = formData.descricao || '';
         
         const lancamentos = Array.from({ length: numeroParcelas }, (_, i) => {
