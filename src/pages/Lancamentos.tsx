@@ -854,7 +854,10 @@ export default function Lancamentos() {
                 </Button>
                 {selecionados.length > 0 && (
                   <span className="text-sm text-muted-foreground">
-                    {selecionados.length} selecionado{selecionados.length > 1 ? 's' : ''}
+                    {selecionados.length} selecionado{selecionados.length > 1 ? 's' : ''} |{' '}
+                    <span className="font-semibold text-expense">
+                      Total: {formatCurrency(lancamentos.filter(l => selecionados.includes(l.id)).reduce((sum, l) => sum + Number(l.valor), 0))}
+                    </span>
                   </span>
                 )}
                 <Button
