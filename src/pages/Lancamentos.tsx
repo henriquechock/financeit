@@ -42,7 +42,7 @@ interface Lancamento {
   data: string;
   descricao: string | null;
   categoria_id: string | null;
-  categorias: { nome: string } | null;
+  categorias: { nome: string; natureza: string } | null;
   grupo_recorrente_id: string | null;
   cartao_id: string | null;
   cartoes_credito?: { nome: string; cor: string | null } | null;
@@ -82,7 +82,7 @@ export default function Lancamentos() {
   const [editingLancamento, setEditingLancamento] = useState<Lancamento | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [searchValue, setSearchValue] = useState('');
-  const [filtroTipo, setFiltroTipo] = useState<'todos' | 'fixo' | 'receita' | 'despesa'>('todos');
+  const [filtroTipo, setFiltroTipo] = useState<'todos' | 'fixo' | 'variavel' | 'receita' | 'despesa'>('todos');
   const [editarGrupoOpen, setEditarGrupoOpen] = useState(false);
   const [grupoSelecionado, setGrupoSelecionado] = useState<string | null>(null);
   const [gastoCartao, setGastoCartao] = useState(false);
@@ -129,7 +129,7 @@ export default function Lancamentos() {
 
     const { data, error } = await supabase
       .from('lancamentos')
-      .select('*, categorias(nome), cartoes_credito(nome, cor)')
+      .select('*, categorias(nome, natureza), cartoes_credito(nome, cor)')
       .eq('usuario_id', user?.id)
       .gte('data', startDate.toISOString().split('T')[0])
       .lte('data', endDate.toISOString().split('T')[0])
@@ -373,7 +373,8 @@ export default function Lancamentos() {
   // Filtro por valor, descrição e tipo
   const filteredLancamentos = lancamentos.filter((lancamento) => {
     // Filtro por tipo
-    if (filtroTipo === 'fixo' && !lancamento.grupo_recorrente_id) return false;
+    if (filtroTipo === 'fixo' && lancamento.categorias?.natureza !== 'fixa') return false;
+    if (filtroTipo === 'variavel' && lancamento.categorias?.natureza !== 'variavel') return false;
     if (filtroTipo === 'receita' && lancamento.tipo !== 'receita') return false;
     if (filtroTipo === 'despesa' && lancamento.tipo !== 'despesa') return false;
 
@@ -523,7 +524,7 @@ export default function Lancamentos() {
                 </button>
               )}
             </div>
-            <Select value={filtroTipo} onValueChange={(value: 'todos' | 'fixo' | 'receita' | 'despesa') => setFiltroTipo(value)}>
+            <Select value={filtroTipo} onValueChange={(value: 'todos' | 'fixo' | 'variavel' | 'receita' | 'despesa') => setFiltroTipo(value)}>
               <SelectTrigger className="w-32 bg-card">
                 <SelectValue />
               </SelectTrigger>
@@ -533,6 +534,12 @@ export default function Lancamentos() {
                   <span className="flex items-center gap-2">
                     <Repeat className="h-3 w-3 text-primary" />
                     Fixos
+                  </span>
+                </SelectItem>
+                <SelectItem value="variavel">
+                  <span className="flex items-center gap-2 text-muted-foreground">
+                    <ArrowDownRight className="h-3 w-3" />
+                    Variáveis
                   </span>
                 </SelectItem>
                 <SelectItem value="receita">
