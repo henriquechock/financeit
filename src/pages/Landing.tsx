@@ -220,10 +220,10 @@ const Landing = () => {
 
             <div className="flex flex-col items-center gap-4 pt-6">
               <div className="flex items-baseline gap-2">
-                <span className="text-2xl text-muted-foreground line-through">R$ 97,00</span>
-                <span className="text-5xl md:text-6xl font-bold text-primary">R$ 29,90</span>
+                <span className="text-2xl text-muted-foreground line-through">R$ 397,00</span>
+                <span className="text-5xl md:text-6xl font-bold text-primary">R$ 97,00</span>
               </div>
-              <p className="text-muted-foreground">Pagamento único • Acesso vitalício</p>
+              <p className="text-muted-foreground">Pagamento anual • Acesso completo</p>
               
               <Button 
                 size="lg" 
@@ -450,7 +450,7 @@ const Landing = () => {
                   <th className="p-4 text-center border-b border-border">
                     <div className="flex flex-col items-center gap-1">
                       <span className="text-primary font-bold text-lg">FinanceApp</span>
-                      <span className="text-xs text-muted-foreground">R$ 29,90</span>
+                      <span className="text-xs text-muted-foreground">R$ 97/ano</span>
                     </div>
                   </th>
                   <th className="p-4 text-center text-foreground border-b border-border">
