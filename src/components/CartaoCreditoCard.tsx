@@ -187,6 +187,7 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
   const diasRestantes = calcularDiasRestantes(dataFechamento);
   const limiteDisponivel = calcularLimiteDisponivel(Number(cartao.limite_total), Number(cartao.valor_gasto_fatura));
   const gastoDiarioPermitido = calcularGastoDiario(limiteDisponivel, diasRestantes);
+  const percentualUsado = (Number(cartao.valor_gasto_fatura) / Number(cartao.limite_total)) * 100;
   // Calcular gastos de hoje usando os lançamentos vinculados ao cartão
   const gastosDia = gastosHojeCartao > 0 ? gastosHojeCartao : gastosHoje;
   const alertStatus = getAlertStatus(gastosDia, gastoDiarioPermitido);
