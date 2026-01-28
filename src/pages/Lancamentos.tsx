@@ -370,6 +370,13 @@ export default function Lancamentos() {
     setNovaCategoriaSubmitting(false);
   };
 
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+    }).format(value);
+  };
+
   // Filtro por valor, descrição e tipo
   const filteredLancamentos = lancamentos.filter((lancamento) => {
     // Filtro por tipo
@@ -493,12 +500,6 @@ export default function Lancamentos() {
     }
   };
 
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-    }).format(value);
-  };
 
   return (
     <AppLayout>
