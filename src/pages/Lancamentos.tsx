@@ -90,6 +90,8 @@ export default function Lancamentos() {
   const [metodoPagamento, setMetodoPagamento] = useState<'pix' | 'debito' | 'credito' | ''>('');
   const [despesaFixa, setDespesaFixa] = useState(false);
   const [mesesFixo, setMesesFixo] = useState(12);
+  const [parcelado, setParcelado] = useState(false);
+  const [numeroParcelas, setNumeroParcelas] = useState(2);
   const [tipoLancamento, setTipoLancamento] = useState<'receita' | 'despesa'>('despesa');
   
   // Bulk edit mode
