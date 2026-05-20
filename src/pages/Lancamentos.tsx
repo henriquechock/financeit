@@ -258,6 +258,45 @@ export default function Lancamentos() {
         fetchLancamentos();
         fetchCartoes();
       }
+    } else if (parcelado && tipoLancamento === 'despesa') {
+      // Parcelado: divide o valor em N parcelas mensais
+      const valorTotal = parseFloat(formData.valor);
+      const valorParc = valorTotal / numeroParcelas;
+      const dataBase = parseLocalDate(formData.data);
+      const descBase = formData.descricao || '';
+
+      const novos = Array.from({ length: numeroParcelas }, (_, i) => ({
+        usuario_id: user?.id,
+        categoria_id: formData.categoria_id,
+        tipo: categoria?.tipo || 'despesa',
+        valor: Math.round(valorParc * 100) / 100,
+        data: format(addMonths(dataBase, i), 'yyyy-MM-dd'),
+        descricao: `${descBase}${descBase ? ' - ' : ''}Parcela ${i + 1}/${numeroParcelas}`.trim(),
+        cartao_id: cartaoId,
+        metodo_pagamento: metodo,
+      }));
+      const soma = novos.reduce((s, l) => s + l.valor, 0);
+      const dif = Math.round((valorTotal - soma) * 100) / 100;
+      if (dif !== 0 && novos.length > 0) novos[novos.length - 1].valor += dif;
+
+      const { error } = await supabase.from('lancamentos').insert(novos);
+      if (error) {
+        toast.error('Erro ao criar parcelas');
+      } else {
+        if (cartaoId) {
+          const cartao = cartoes.find(c => c.id === cartaoId);
+          if (cartao) {
+            await supabase
+              .from('cartoes_credito')
+              .update({ valor_gasto_fatura: Number(cartao.valor_gasto_fatura) + valorParc })
+              .eq('id', cartaoId);
+          }
+        }
+        toast.success(`${numeroParcelas} parcelas criadas!`);
+        setDialogOpen(false);
+        fetchLancamentos();
+        fetchCartoes();
+      }
     } else if (despesaFixa) {
       // Lançamento recorrente: mesmo valor por N meses
       const dataBase = parseLocalDate(formData.data);
