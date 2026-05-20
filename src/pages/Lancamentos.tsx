@@ -1073,6 +1073,10 @@ export default function Lancamentos() {
                         </>
                       ) : editingLancamento ? (
                         'Atualizar'
+                      ) : despesaFixa ? (
+                        `Criar para ${mesesFixo} meses`
+                      ) : parcelado ? (
+                        `Criar ${numeroParcelas} parcelas`
                       ) : (
                         'Criar'
                       )}
