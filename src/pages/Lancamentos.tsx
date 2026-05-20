@@ -19,7 +19,7 @@ import { EditarGrupoRecorrenteDialog } from '@/components/EditarGrupoRecorrenteD
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { format } from 'date-fns';
+import { format, addMonths } from 'date-fns';
 import { cn, parseLocalDate } from '@/lib/utils';
 
 interface Categoria {
@@ -88,6 +88,8 @@ export default function Lancamentos() {
   const [gastoCartao, setGastoCartao] = useState(false);
   const [cartaoSelecionado, setCartaoSelecionado] = useState('');
   const [metodoPagamento, setMetodoPagamento] = useState<'pix' | 'debito' | 'credito' | ''>('');
+  const [despesaFixa, setDespesaFixa] = useState(false);
+  const [mesesFixo, setMesesFixo] = useState(12);
   
   // Bulk edit mode
   const [modoSelecao, setModoSelecao] = useState(false);
@@ -253,6 +255,43 @@ export default function Lancamentos() {
         fetchLancamentos();
         fetchCartoes();
       }
+    } else if (despesaFixa) {
+      // Lançamento recorrente: mesmo valor por N meses
+      const dataBase = parseLocalDate(formData.data);
+      const grupoId = crypto.randomUUID();
+      const valorNum = parseFloat(formData.valor);
+
+      const novos = Array.from({ length: mesesFixo }, (_, i) => ({
+        usuario_id: user?.id,
+        categoria_id: formData.categoria_id,
+        tipo: categoria?.tipo || 'despesa',
+        valor: valorNum,
+        data: format(addMonths(dataBase, i), 'yyyy-MM-dd'),
+        descricao: formData.descricao || null,
+        cartao_id: cartaoId,
+        metodo_pagamento: metodo,
+        grupo_recorrente_id: grupoId,
+      }));
+
+      const { error } = await supabase.from('lancamentos').insert(novos);
+
+      if (error) {
+        toast.error('Erro ao criar lançamentos recorrentes');
+      } else {
+        if (cartaoId) {
+          const cartao = cartoes.find(c => c.id === cartaoId);
+          if (cartao) {
+            await supabase
+              .from('cartoes_credito')
+              .update({ valor_gasto_fatura: Number(cartao.valor_gasto_fatura) + valorNum })
+              .eq('id', cartaoId);
+          }
+        }
+        toast.success(`${mesesFixo} lançamentos recorrentes criados!`);
+        setDialogOpen(false);
+        fetchLancamentos();
+        fetchCartoes();
+      }
     } else {
       const { error } = await supabase
         .from('lancamentos')
@@ -331,6 +370,8 @@ export default function Lancamentos() {
     setGastoCartao(false);
     setCartaoSelecionado('');
     setMetodoPagamento('');
+    setDespesaFixa(false);
+    setMesesFixo(12);
   };
 
   const handleCreateCategoria = async (e: React.FormEvent) => {
@@ -747,6 +788,54 @@ export default function Lancamentos() {
                       rows={3}
                     />
                   </div>
+
+                  {/* Lançamento recorrente - apenas em criação */}
+                  {!editingLancamento && (
+                    <div className="space-y-3 p-3 rounded-lg border bg-muted/30">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Repeat className="h-4 w-4 text-primary" />
+                          <Label htmlFor="despesaFixa-lanc" className="cursor-pointer font-medium">
+                            Lançamento recorrente
+                          </Label>
+                        </div>
+                        <Switch
+                          id="despesaFixa-lanc"
+                          checked={despesaFixa}
+                          onCheckedChange={setDespesaFixa}
+                        />
+                      </div>
+                      {despesaFixa && (
+                        <div className="space-y-2 pt-2 border-t">
+                          <Label>Repetir por quantos meses?</Label>
+                          <Select
+                            value={mesesFixo.toString()}
+                            onValueChange={(value) => setMesesFixo(parseInt(value))}
+                          >
+                            <SelectTrigger className="bg-background">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent className="bg-popover max-h-48">
+                              {Array.from({ length: 23 }, (_, i) => i + 2).map((num) => (
+                                <SelectItem key={num} value={num.toString()}>
+                                  {num} meses
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {formData.valor && parseFloat(formData.valor) > 0 && (
+                            <p className="text-xs text-muted-foreground">
+                              {formatCurrency(parseFloat(formData.valor))} por mês • Total:{' '}
+                              <span className="font-medium text-foreground">
+                                {formatCurrency(parseFloat(formData.valor) * mesesFixo)}
+                              </span>
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
 
                   {/* Opção de método de pagamento - apenas para despesas */}
                   {cartoes.length > 0 && getSelectedCategoria()?.tipo === 'despesa' && (
