@@ -333,6 +333,10 @@ export default function Lancamentos() {
     setGastoCartao(!!lancamento.cartao_id);
     setCartaoSelecionado(lancamento.cartao_id || '');
     setMetodoPagamento((lancamento.metodo_pagamento as 'pix' | 'debito' | 'credito') || '');
+    const catEdit = categorias.find(c => c.id === lancamento.categoria_id);
+    if (catEdit?.tipo === 'receita' || catEdit?.tipo === 'despesa') {
+      setTipoLancamento(catEdit.tipo);
+    }
     setDialogOpen(true);
   };
 
