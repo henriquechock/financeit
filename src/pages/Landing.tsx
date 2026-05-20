@@ -112,7 +112,7 @@ const Landing = () => {
   };
 
   const handleCTA = () => {
-    window.open("https://pay.kiwify.com.br/VYieU1C", "_blank");
+    window.open("https://app.validapay.com.br/pagamento/pl_1779292979525_rwq0ypneu", "_blank");
   };
 
   const features = [
