@@ -255,6 +255,43 @@ export default function Lancamentos() {
         fetchLancamentos();
         fetchCartoes();
       }
+    } else if (despesaFixa) {
+      // Lançamento recorrente: mesmo valor por N meses
+      const dataBase = parseLocalDate(formData.data);
+      const grupoId = crypto.randomUUID();
+      const valorNum = parseFloat(formData.valor);
+
+      const novos = Array.from({ length: mesesFixo }, (_, i) => ({
+        usuario_id: user?.id,
+        categoria_id: formData.categoria_id,
+        tipo: categoria?.tipo || 'despesa',
+        valor: valorNum,
+        data: format(addMonths(dataBase, i), 'yyyy-MM-dd'),
+        descricao: formData.descricao || null,
+        cartao_id: cartaoId,
+        metodo_pagamento: metodo,
+        grupo_recorrente_id: grupoId,
+      }));
+
+      const { error } = await supabase.from('lancamentos').insert(novos);
+
+      if (error) {
+        toast.error('Erro ao criar lançamentos recorrentes');
+      } else {
+        if (cartaoId) {
+          const cartao = cartoes.find(c => c.id === cartaoId);
+          if (cartao) {
+            await supabase
+              .from('cartoes_credito')
+              .update({ valor_gasto_fatura: Number(cartao.valor_gasto_fatura) + valorNum })
+              .eq('id', cartaoId);
+          }
+        }
+        toast.success(`${mesesFixo} lançamentos recorrentes criados!`);
+        setDialogOpen(false);
+        fetchLancamentos();
+        fetchCartoes();
+      }
     } else {
       const { error } = await supabase
         .from('lancamentos')
