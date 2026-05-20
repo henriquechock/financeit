@@ -774,7 +774,7 @@ const Landing = () => {
                 <div className="pt-4">
                   <div className="flex items-baseline justify-center gap-2 mb-2">
                     <span className="text-xl text-muted-foreground line-through">R$ 397,00</span>
-                    <span className="text-5xl font-bold text-primary">R$ 97,00</span>
+                    <span className="text-5xl font-bold text-primary">R$ 97,00/ano</span>
                   </div>
                   <p className="text-muted-foreground mb-6">Pagamento anual • Acesso completo</p>
                   
