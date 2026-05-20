@@ -20,7 +20,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { format, addMonths } from 'date-fns';
-import { parseLocalDate } from '@/lib/utils';
 import { cn, parseLocalDate } from '@/lib/utils';
 
 interface Categoria {
