@@ -789,6 +789,54 @@ export default function Lancamentos() {
                     />
                   </div>
 
+                  {/* Lançamento recorrente - apenas em criação */}
+                  {!editingLancamento && (
+                    <div className="space-y-3 p-3 rounded-lg border bg-muted/30">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Repeat className="h-4 w-4 text-primary" />
+                          <Label htmlFor="despesaFixa-lanc" className="cursor-pointer font-medium">
+                            Lançamento recorrente
+                          </Label>
+                        </div>
+                        <Switch
+                          id="despesaFixa-lanc"
+                          checked={despesaFixa}
+                          onCheckedChange={setDespesaFixa}
+                        />
+                      </div>
+                      {despesaFixa && (
+                        <div className="space-y-2 pt-2 border-t">
+                          <Label>Repetir por quantos meses?</Label>
+                          <Select
+                            value={mesesFixo.toString()}
+                            onValueChange={(value) => setMesesFixo(parseInt(value))}
+                          >
+                            <SelectTrigger className="bg-background">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent className="bg-popover max-h-48">
+                              {Array.from({ length: 23 }, (_, i) => i + 2).map((num) => (
+                                <SelectItem key={num} value={num.toString()}>
+                                  {num} meses
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {formData.valor && parseFloat(formData.valor) > 0 && (
+                            <p className="text-xs text-muted-foreground">
+                              {formatCurrency(parseFloat(formData.valor))} por mês • Total:{' '}
+                              <span className="font-medium text-foreground">
+                                {formatCurrency(parseFloat(formData.valor) * mesesFixo)}
+                              </span>
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+
                   {/* Opção de método de pagamento - apenas para despesas */}
                   {cartoes.length > 0 && getSelectedCategoria()?.tipo === 'despesa' && (
                     <div className="space-y-3 p-3 rounded-lg border bg-muted/30">
