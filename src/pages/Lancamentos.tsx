@@ -88,6 +88,8 @@ export default function Lancamentos() {
   const [gastoCartao, setGastoCartao] = useState(false);
   const [cartaoSelecionado, setCartaoSelecionado] = useState('');
   const [metodoPagamento, setMetodoPagamento] = useState<'pix' | 'debito' | 'credito' | ''>('');
+  const [despesaFixa, setDespesaFixa] = useState(false);
+  const [mesesFixo, setMesesFixo] = useState(12);
   
   // Bulk edit mode
   const [modoSelecao, setModoSelecao] = useState(false);
