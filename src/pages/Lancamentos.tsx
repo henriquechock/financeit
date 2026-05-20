@@ -649,6 +649,51 @@ export default function Lancamentos() {
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-2">
+                    <Label>Tipo</Label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        type="button"
+                        variant={tipoLancamento === 'receita' ? 'default' : 'outline'}
+                        className={cn(
+                          "gap-2",
+                          tipoLancamento === 'receita' && "bg-income hover:bg-income/90 text-white"
+                        )}
+                        onClick={() => {
+                          setTipoLancamento('receita');
+                          const cat = categorias.find(c => c.id === formData.categoria_id);
+                          if (cat && cat.tipo !== 'receita') {
+                            setFormData({ ...formData, categoria_id: '' });
+                          }
+                          setNovaCategoriaTipo('receita');
+                        }}
+                        disabled={!!editingLancamento}
+                      >
+                        <TrendingUp className="h-4 w-4" />
+                        Receita
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={tipoLancamento === 'despesa' ? 'default' : 'outline'}
+                        className={cn(
+                          "gap-2",
+                          tipoLancamento === 'despesa' && "bg-expense hover:bg-expense/90 text-white"
+                        )}
+                        onClick={() => {
+                          setTipoLancamento('despesa');
+                          const cat = categorias.find(c => c.id === formData.categoria_id);
+                          if (cat && cat.tipo !== 'despesa') {
+                            setFormData({ ...formData, categoria_id: '' });
+                          }
+                          setNovaCategoriaTipo('despesa');
+                        }}
+                        disabled={!!editingLancamento}
+                      >
+                        <TrendingDown className="h-4 w-4" />
+                        Despesa
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
                     <Label>Categoria</Label>
                     <div className="flex gap-2">
                       <Popover open={categoriaComboOpen} onOpenChange={setCategoriaComboOpen}>
