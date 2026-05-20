@@ -720,7 +720,7 @@ export default function Lancamentos() {
                             <CommandList>
                               <CommandEmpty>Nenhuma categoria encontrada.</CommandEmpty>
                               <CommandGroup>
-                                {categorias.map((cat) => (
+                                {categorias.filter(c => c.tipo === tipoLancamento).map((cat) => (
                                   <CommandItem
                                     key={cat.id}
                                     value={cat.nome}
