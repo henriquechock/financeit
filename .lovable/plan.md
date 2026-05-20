@@ -1,43 +1,27 @@
+# Atualizar preço para R$ 97,00 por ano
 
-# Plano: Corrigir Erro de Tela em Branco ao Pesquisar em Lançamentos
+## Situação atual
 
-## Problema Identificado
+Ao verificar o código em `src/pages/Landing.tsx`, o valor **29,90 não existe mais** — ele já foi substituído anteriormente. Atualmente as duas seções de preço (topo e seção final) mostram:
 
-A função `formatCurrency` está sendo usada na linha 384 dentro do filtro de pesquisa, mas só é definida na linha 496. Isso causa um erro de referência que faz a tela ficar em branco.
+- `R$ 397,00` (riscado)
+- `R$ 97,00` (em destaque)
+- Texto: "Pagamento anual • Acesso completo"
 
-```text
-Linha 384: formatCurrency(lancamento.valor)  ← USO (antes da definição)
-Linha 496: const formatCurrency = ...         ← DEFINIÇÃO
-```
+A imagem enviada mostra o estado antigo (provavelmente cache do navegador ou versão publicada antes da última atualização).
 
-## Solução
+## O que será feito
 
-Mover a definição de `formatCurrency` para ANTES de ser usada no filtro.
+Para deixar explícito que se trata de cobrança anual, ajustar o preço destacado nas duas seções:
 
-### Arquivo: `src/pages/Lancamentos.tsx`
+- Linha 233 e 777: trocar `R$ 97,00` por `R$ 97,00/ano`
 
-**Alteração**: Mover a função `formatCurrency` das linhas 496-501 para logo após as declarações de estado e antes do filtro (por volta da linha 122).
+Assim o usuário vê claramente "R$ 97,00/ano" ao lado do valor riscado de R$ 397,00.
 
-### Código a mover:
+## Arquivos alterados
 
-```typescript
-const formatCurrency = (value: number) => {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  }).format(value);
-};
-```
+- `src/pages/Landing.tsx` (2 linhas)
 
-## Resumo das Mudanças
+## Observação
 
-| Ação | Linha Atual | Nova Posição |
-|------|-------------|--------------|
-| Remover definição | 496-501 | - |
-| Adicionar definição | - | ~122 (antes do useEffect) |
-
-## Resultado Esperado
-
-- A pesquisa funcionará normalmente sem causar erro
-- A tela não ficará mais em branco ao digitar valores no filtro
-- A barra de resumo continuará funcionando corretamente
+Depois de aplicar, recomendo dar um **hard refresh** (Ctrl+Shift+R) no preview para limpar o cache e ver o valor atualizado.
