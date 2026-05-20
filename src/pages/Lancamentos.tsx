@@ -379,6 +379,8 @@ export default function Lancamentos() {
     setMetodoPagamento('');
     setDespesaFixa(false);
     setMesesFixo(12);
+    setParcelado(false);
+    setNumeroParcelas(2);
     setTipoLancamento('despesa');
   };
 
