@@ -377,6 +377,7 @@ export default function Lancamentos() {
     setMetodoPagamento('');
     setDespesaFixa(false);
     setMesesFixo(12);
+    setTipoLancamento('despesa');
   };
 
   const handleCreateCategoria = async (e: React.FormEvent) => {
