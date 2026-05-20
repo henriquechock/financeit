@@ -333,6 +333,8 @@ export default function Lancamentos() {
     setGastoCartao(false);
     setCartaoSelecionado('');
     setMetodoPagamento('');
+    setDespesaFixa(false);
+    setMesesFixo(12);
   };
 
   const handleCreateCategoria = async (e: React.FormEvent) => {
