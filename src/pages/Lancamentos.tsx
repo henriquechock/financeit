@@ -90,6 +90,8 @@ export default function Lancamentos() {
   const [metodoPagamento, setMetodoPagamento] = useState<'pix' | 'debito' | 'credito' | ''>('');
   const [despesaFixa, setDespesaFixa] = useState(false);
   const [mesesFixo, setMesesFixo] = useState(12);
+  const [parcelado, setParcelado] = useState(false);
+  const [numeroParcelas, setNumeroParcelas] = useState(2);
   const [tipoLancamento, setTipoLancamento] = useState<'receita' | 'despesa'>('despesa');
   
   // Bulk edit mode
@@ -256,6 +258,45 @@ export default function Lancamentos() {
         fetchLancamentos();
         fetchCartoes();
       }
+    } else if (parcelado && tipoLancamento === 'despesa') {
+      // Parcelado: divide o valor em N parcelas mensais
+      const valorTotal = parseFloat(formData.valor);
+      const valorParc = valorTotal / numeroParcelas;
+      const dataBase = parseLocalDate(formData.data);
+      const descBase = formData.descricao || '';
+
+      const novos = Array.from({ length: numeroParcelas }, (_, i) => ({
+        usuario_id: user?.id,
+        categoria_id: formData.categoria_id,
+        tipo: categoria?.tipo || 'despesa',
+        valor: Math.round(valorParc * 100) / 100,
+        data: format(addMonths(dataBase, i), 'yyyy-MM-dd'),
+        descricao: `${descBase}${descBase ? ' - ' : ''}Parcela ${i + 1}/${numeroParcelas}`.trim(),
+        cartao_id: cartaoId,
+        metodo_pagamento: metodo,
+      }));
+      const soma = novos.reduce((s, l) => s + l.valor, 0);
+      const dif = Math.round((valorTotal - soma) * 100) / 100;
+      if (dif !== 0 && novos.length > 0) novos[novos.length - 1].valor += dif;
+
+      const { error } = await supabase.from('lancamentos').insert(novos);
+      if (error) {
+        toast.error('Erro ao criar parcelas');
+      } else {
+        if (cartaoId) {
+          const cartao = cartoes.find(c => c.id === cartaoId);
+          if (cartao) {
+            await supabase
+              .from('cartoes_credito')
+              .update({ valor_gasto_fatura: Number(cartao.valor_gasto_fatura) + valorParc })
+              .eq('id', cartaoId);
+          }
+        }
+        toast.success(`${numeroParcelas} parcelas criadas!`);
+        setDialogOpen(false);
+        fetchLancamentos();
+        fetchCartoes();
+      }
     } else if (despesaFixa) {
       // Lançamento recorrente: mesmo valor por N meses
       const dataBase = parseLocalDate(formData.data);
@@ -377,6 +418,8 @@ export default function Lancamentos() {
     setMetodoPagamento('');
     setDespesaFixa(false);
     setMesesFixo(12);
+    setParcelado(false);
+    setNumeroParcelas(2);
     setTipoLancamento('despesa');
   };
 
@@ -840,61 +883,14 @@ export default function Lancamentos() {
                     />
                   </div>
 
-                  {/* Lançamento recorrente - apenas em criação */}
-                  {!editingLancamento && (
+                  {/* Opções de despesa - apenas para despesas */}
+                  {tipoLancamento === 'despesa' && (
                     <div className="space-y-3 p-3 rounded-lg border bg-muted/30">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <Repeat className="h-4 w-4 text-primary" />
-                          <Label htmlFor="despesaFixa-lanc" className="cursor-pointer font-medium">
-                            Lançamento recorrente
-                          </Label>
-                        </div>
-                        <Switch
-                          id="despesaFixa-lanc"
-                          checked={despesaFixa}
-                          onCheckedChange={setDespesaFixa}
-                        />
-                      </div>
-                      {despesaFixa && (
-                        <div className="space-y-2 pt-2 border-t">
-                          <Label>Repetir por quantos meses?</Label>
-                          <Select
-                            value={mesesFixo.toString()}
-                            onValueChange={(value) => setMesesFixo(parseInt(value))}
-                          >
-                            <SelectTrigger className="bg-background">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent className="bg-popover max-h-48">
-                              {Array.from({ length: 23 }, (_, i) => i + 2).map((num) => (
-                                <SelectItem key={num} value={num.toString()}>
-                                  {num} meses
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          {formData.valor && parseFloat(formData.valor) > 0 && (
-                            <p className="text-xs text-muted-foreground">
-                              {formatCurrency(parseFloat(formData.valor))} por mês • Total:{' '}
-                              <span className="font-medium text-foreground">
-                                {formatCurrency(parseFloat(formData.valor) * mesesFixo)}
-                              </span>
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-
-                  {/* Opção de método de pagamento - apenas para despesas */}
-                  {cartoes.length > 0 && getSelectedCategoria()?.tipo === 'despesa' && (
-                    <div className="space-y-3 p-3 rounded-lg border bg-muted/30">
+                      {/* Método de pagamento */}
                       <div className="space-y-2">
                         <Label className="font-medium">Método de pagamento</Label>
-                        <RadioGroup 
-                          value={gastoCartao ? 'credito' : metodoPagamento} 
+                        <RadioGroup
+                          value={gastoCartao ? 'credito' : metodoPagamento}
                           onValueChange={(value) => {
                             if (value === 'credito') {
                               setGastoCartao(true);
@@ -907,31 +903,33 @@ export default function Lancamentos() {
                           className="flex flex-wrap gap-2"
                         >
                           <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="pix" id="pix-edit" />
-                            <Label htmlFor="pix-edit" className="flex items-center gap-1 cursor-pointer text-sm">
+                            <RadioGroupItem value="pix" id="pix-lanc" />
+                            <Label htmlFor="pix-lanc" className="flex items-center gap-1 cursor-pointer text-sm">
                               <Smartphone className="h-3.5 w-3.5 text-income" />
                               PIX
                             </Label>
                           </div>
                           <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="debito" id="debito-edit" />
-                            <Label htmlFor="debito-edit" className="flex items-center gap-1 cursor-pointer text-sm">
+                            <RadioGroupItem value="debito" id="debito-lanc" />
+                            <Label htmlFor="debito-lanc" className="flex items-center gap-1 cursor-pointer text-sm">
                               <Wallet className="h-3.5 w-3.5 text-muted-foreground" />
                               Débito
                             </Label>
                           </div>
-                          <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="credito" id="credito-edit" />
-                            <Label htmlFor="credito-edit" className="flex items-center gap-1 cursor-pointer text-sm">
-                              <CreditCard className="h-3.5 w-3.5 text-primary" />
-                              Crédito
-                            </Label>
-                          </div>
+                          {cartoes.length > 0 && (
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="credito" id="credito-lanc" />
+                              <Label htmlFor="credito-lanc" className="flex items-center gap-1 cursor-pointer text-sm">
+                                <CreditCard className="h-3.5 w-3.5 text-primary" />
+                                Crédito
+                              </Label>
+                            </div>
+                          )}
                         </RadioGroup>
                       </div>
 
-                      {/* Seleção do cartão - apenas se crédito */}
-                      {gastoCartao && (
+                      {/* Seleção do cartão */}
+                      {gastoCartao && cartoes.length > 0 && (
                         <div className="space-y-2 pt-2 border-t">
                           <Label>Selecione o cartão</Label>
                           <Select value={cartaoSelecionado} onValueChange={setCartaoSelecionado}>
@@ -942,9 +940,9 @@ export default function Lancamentos() {
                               {cartoes.map((cartao) => (
                                 <SelectItem key={cartao.id} value={cartao.id}>
                                   <span className="flex items-center gap-2">
-                                    <span 
-                                      className="w-3 h-3 rounded-full" 
-                                      style={{ backgroundColor: cartao.cor || 'hsl(var(--primary))' }} 
+                                    <span
+                                      className="w-3 h-3 rounded-full"
+                                      style={{ backgroundColor: cartao.cor || 'hsl(var(--primary))' }}
                                     />
                                     {cartao.nome}
                                   </span>
@@ -954,8 +952,118 @@ export default function Lancamentos() {
                           </Select>
                         </div>
                       )}
+
+                      {!editingLancamento && (
+                        <>
+                          {/* Despesa Fixa */}
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <Repeat className="h-4 w-4 text-primary" />
+                              <Label htmlFor="despesaFixa-lanc" className="cursor-pointer font-medium">
+                                Despesa fixa mensal
+                              </Label>
+                            </div>
+                            <Switch
+                              id="despesaFixa-lanc"
+                              checked={despesaFixa}
+                              onCheckedChange={(checked) => {
+                                setDespesaFixa(checked);
+                                if (checked) setParcelado(false);
+                              }}
+                            />
+                          </div>
+
+                          {despesaFixa && (
+                            <div className="space-y-3 pt-2 border-t">
+                              <p className="text-xs text-muted-foreground">
+                                Para gastos recorrentes como aluguel, água, luz, internet...
+                              </p>
+                              <div className="space-y-2">
+                                <Label>Repetir por quantos meses?</Label>
+                                <Select
+                                  value={mesesFixo.toString()}
+                                  onValueChange={(value) => setMesesFixo(parseInt(value))}
+                                >
+                                  <SelectTrigger className="bg-background">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent className="bg-popover max-h-48">
+                                    {Array.from({ length: 23 }, (_, i) => i + 2).map((num) => (
+                                      <SelectItem key={num} value={num.toString()}>
+                                        {num} meses
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+
+                              {formData.valor && parseFloat(formData.valor) > 0 && (
+                                <div className="text-sm text-muted-foreground bg-background p-2 rounded">
+                                  <span className="font-semibold text-primary">{formatCurrency(parseFloat(formData.valor))}</span>{' '}
+                                  por mês durante{' '}
+                                  <span className="font-medium text-foreground">{mesesFixo} meses</span>
+                                  <br />
+                                  <span className="text-xs">Total: {formatCurrency(parseFloat(formData.valor) * mesesFixo)}</span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Parcelado */}
+                          {!despesaFixa && (
+                            <>
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                  <CreditCard className="h-4 w-4 text-muted-foreground" />
+                                  <Label htmlFor="parcelado-lanc" className="cursor-pointer font-medium">
+                                    Parcelado
+                                  </Label>
+                                </div>
+                                <Switch
+                                  id="parcelado-lanc"
+                                  checked={parcelado}
+                                  onCheckedChange={setParcelado}
+                                />
+                              </div>
+
+                              {parcelado && (
+                                <div className="space-y-3 pt-2 border-t">
+                                  <div className="space-y-2">
+                                    <Label>Número de parcelas</Label>
+                                    <Select
+                                      value={numeroParcelas.toString()}
+                                      onValueChange={(value) => setNumeroParcelas(parseInt(value))}
+                                    >
+                                      <SelectTrigger className="bg-background">
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent className="bg-popover max-h-48">
+                                        {Array.from({ length: 47 }, (_, i) => i + 2).map((num) => (
+                                          <SelectItem key={num} value={num.toString()}>
+                                            {num}x
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+
+                                  {formData.valor && parseFloat(formData.valor) > 0 && (
+                                    <div className="text-sm text-muted-foreground bg-background p-2 rounded">
+                                      <span className="font-medium text-foreground">{numeroParcelas}x</span> de{' '}
+                                      <span className="font-semibold text-primary">
+                                        {formatCurrency(parseFloat(formData.valor) / numeroParcelas)}
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                            </>
+                          )}
+                        </>
+                      )}
                     </div>
                   )}
+
                   <DialogFooter>
                     <Button type="submit" disabled={submitting || categorias.length === 0}>
                       {submitting ? (
@@ -965,6 +1073,10 @@ export default function Lancamentos() {
                         </>
                       ) : editingLancamento ? (
                         'Atualizar'
+                      ) : despesaFixa ? (
+                        `Criar para ${mesesFixo} meses`
+                      ) : parcelado ? (
+                        `Criar ${numeroParcelas} parcelas`
                       ) : (
                         'Criar'
                       )}
