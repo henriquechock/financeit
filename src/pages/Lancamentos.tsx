@@ -1321,15 +1321,57 @@ export default function Lancamentos() {
                     </div>
                     <div className="flex items-center gap-4">
                       <div className="text-right">
-                        <p className={`font-semibold ${
-                          lancamento.tipo === 'receita' ? 'text-income' : 'text-expense'
-                        }`}>
-                          {lancamento.tipo === 'receita' ? '+' : '-'} {formatCurrency(Number(lancamento.valor))}
-                        </p>
+                        {valorEditandoId === lancamento.id ? (
+                          <div className="flex items-center gap-1">
+                            <Input
+                              autoFocus
+                              value={valorEditandoTexto}
+                              onChange={(e) => setValorEditandoTexto(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') salvarValorInline(lancamento);
+                                if (e.key === 'Escape') cancelarEdicaoValor();
+                              }}
+                              className="h-8 w-24 text-right"
+                              placeholder="0,00"
+                            />
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-8 w-8"
+                              disabled={salvandoValor}
+                              onClick={() => salvarValorInline(lancamento)}
+                            >
+                              {salvandoValor ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4 text-income" />}
+                            </Button>
+                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={cancelarEdicaoValor}>
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  onClick={() => iniciarEdicaoValor(lancamento)}
+                                  className={`font-semibold rounded px-1 -mx-1 hover:bg-primary/10 transition-colors ${
+                                    lancamento.tipo === 'receita' ? 'text-income' : 'text-expense'
+                                  }`}
+                                >
+                                  {lancamento.tipo === 'receita' ? '+' : '-'} {formatCurrency(Number(lancamento.valor))}
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>Clique para ajustar o valor deste mês</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        )}
                         <p className="text-xs text-muted-foreground">
                           {format(parseLocalDate(lancamento.data), 'dd/MM/yyyy')}
                         </p>
                       </div>
+
                       <div className="flex gap-1">
                         {lancamento.grupo_recorrente_id && (
                           <TooltipProvider>
