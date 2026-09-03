@@ -66,6 +66,8 @@ export default function Auth() {
     if (error) {
       if (error.message.includes('bloqueada')) {
         toast.error(error.message);
+      } else if (error.message.toLowerCase().includes('not confirmed')) {
+        toast.error('Confirme seu email antes de entrar. Verifique sua caixa de entrada (e o spam).');
       } else if (error.message.includes('Invalid login')) {
         toast.error('Email ou senha incorretos');
       } else {
@@ -73,6 +75,7 @@ export default function Auth() {
       }
       return;
     }
+
 
     toast.success('Login realizado com sucesso!');
     navigate('/dashboard');
