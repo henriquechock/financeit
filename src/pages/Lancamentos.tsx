@@ -101,6 +101,47 @@ export default function Lancamentos() {
   const [bulkMetodo, setBulkMetodo] = useState<'pix' | 'debito' | 'credito' | 'dinheiro'>('pix');
   const [bulkCartao, setBulkCartao] = useState('');
   const [bulkSubmitting, setBulkSubmitting] = useState(false);
+
+  // Edição rápida de valor na lista (contas variáveis: água, luz...)
+  const [valorEditandoId, setValorEditandoId] = useState<string | null>(null);
+  const [valorEditandoTexto, setValorEditandoTexto] = useState('');
+  const [salvandoValor, setSalvandoValor] = useState(false);
+
+  const iniciarEdicaoValor = (lancamento: Lancamento) => {
+    setValorEditandoId(lancamento.id);
+    setValorEditandoTexto(String(Number(lancamento.valor)).replace('.', ','));
+  };
+
+  const cancelarEdicaoValor = () => {
+    setValorEditandoId(null);
+    setValorEditandoTexto('');
+  };
+
+  const salvarValorInline = async (lancamento: Lancamento) => {
+    const novoValor = parseFloat(valorEditandoTexto.replace(/\./g, '').replace(',', '.'));
+    if (isNaN(novoValor) || novoValor <= 0) {
+      toast.error('Informe um valor válido');
+      return;
+    }
+    if (novoValor === Number(lancamento.valor)) {
+      cancelarEdicaoValor();
+      return;
+    }
+    setSalvandoValor(true);
+    const { error } = await supabase
+      .from('lancamentos')
+      .update({ valor: novoValor })
+      .eq('id', lancamento.id);
+    setSalvandoValor(false);
+    if (error) {
+      toast.error('Erro ao atualizar valor');
+      return;
+    }
+    toast.success('Valor atualizado');
+    cancelarEdicaoValor();
+    fetchLancamentos();
+  };
+
   
   // Nova categoria dialog
   const [novaCategoriaOpen, setNovaCategoriaOpen] = useState(false);
@@ -983,7 +1024,7 @@ export default function Lancamentos() {
                           {despesaFixa && (
                             <div className="space-y-3 pt-2 border-t">
                               <p className="text-xs text-muted-foreground">
-                                Para gastos recorrentes como aluguel, água, luz, internet...
+                                Para gastos recorrentes como aluguel, água, luz, internet... Se o valor varia, lance uma média e ajuste depois clicando no valor na lista.
                               </p>
                               <div className="space-y-2">
                                 <Label>Repetir por quantos meses?</Label>
@@ -1280,15 +1321,57 @@ export default function Lancamentos() {
                     </div>
                     <div className="flex items-center gap-4">
                       <div className="text-right">
-                        <p className={`font-semibold ${
-                          lancamento.tipo === 'receita' ? 'text-income' : 'text-expense'
-                        }`}>
-                          {lancamento.tipo === 'receita' ? '+' : '-'} {formatCurrency(Number(lancamento.valor))}
-                        </p>
+                        {valorEditandoId === lancamento.id ? (
+                          <div className="flex items-center gap-1">
+                            <Input
+                              autoFocus
+                              value={valorEditandoTexto}
+                              onChange={(e) => setValorEditandoTexto(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') salvarValorInline(lancamento);
+                                if (e.key === 'Escape') cancelarEdicaoValor();
+                              }}
+                              className="h-8 w-24 text-right"
+                              placeholder="0,00"
+                            />
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-8 w-8"
+                              disabled={salvandoValor}
+                              onClick={() => salvarValorInline(lancamento)}
+                            >
+                              {salvandoValor ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4 text-income" />}
+                            </Button>
+                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={cancelarEdicaoValor}>
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  onClick={() => iniciarEdicaoValor(lancamento)}
+                                  className={`font-semibold rounded px-1 -mx-1 hover:bg-primary/10 transition-colors ${
+                                    lancamento.tipo === 'receita' ? 'text-income' : 'text-expense'
+                                  }`}
+                                >
+                                  {lancamento.tipo === 'receita' ? '+' : '-'} {formatCurrency(Number(lancamento.valor))}
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>Clique para ajustar o valor deste mês</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        )}
                         <p className="text-xs text-muted-foreground">
                           {format(parseLocalDate(lancamento.data), 'dd/MM/yyyy')}
                         </p>
                       </div>
+
                       <div className="flex gap-1">
                         {lancamento.grupo_recorrente_id && (
                           <TooltipProvider>
