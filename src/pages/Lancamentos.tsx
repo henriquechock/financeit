@@ -101,6 +101,47 @@ export default function Lancamentos() {
   const [bulkMetodo, setBulkMetodo] = useState<'pix' | 'debito' | 'credito' | 'dinheiro'>('pix');
   const [bulkCartao, setBulkCartao] = useState('');
   const [bulkSubmitting, setBulkSubmitting] = useState(false);
+
+  // Edição rápida de valor na lista (contas variáveis: água, luz...)
+  const [valorEditandoId, setValorEditandoId] = useState<string | null>(null);
+  const [valorEditandoTexto, setValorEditandoTexto] = useState('');
+  const [salvandoValor, setSalvandoValor] = useState(false);
+
+  const iniciarEdicaoValor = (lancamento: Lancamento) => {
+    setValorEditandoId(lancamento.id);
+    setValorEditandoTexto(String(Number(lancamento.valor)).replace('.', ','));
+  };
+
+  const cancelarEdicaoValor = () => {
+    setValorEditandoId(null);
+    setValorEditandoTexto('');
+  };
+
+  const salvarValorInline = async (lancamento: Lancamento) => {
+    const novoValor = parseFloat(valorEditandoTexto.replace(/\./g, '').replace(',', '.'));
+    if (isNaN(novoValor) || novoValor <= 0) {
+      toast.error('Informe um valor válido');
+      return;
+    }
+    if (novoValor === Number(lancamento.valor)) {
+      cancelarEdicaoValor();
+      return;
+    }
+    setSalvandoValor(true);
+    const { error } = await supabase
+      .from('lancamentos')
+      .update({ valor: novoValor })
+      .eq('id', lancamento.id);
+    setSalvandoValor(false);
+    if (error) {
+      toast.error('Erro ao atualizar valor');
+      return;
+    }
+    toast.success('Valor atualizado');
+    cancelarEdicaoValor();
+    fetchLancamentos();
+  };
+
   
   // Nova categoria dialog
   const [novaCategoriaOpen, setNovaCategoriaOpen] = useState(false);
