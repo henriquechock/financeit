@@ -13,7 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, ArrowUpRight, ArrowDownRight, Calendar, Loader2, TrendingUp, TrendingDown, Check, ChevronsUpDown, Search, X, Repeat, CreditCard, Wallet, Smartphone, CheckSquare, Square } from 'lucide-react';
+import { Plus, Pencil, Trash2, ArrowUpRight, ArrowDownRight, Calendar, Loader2, TrendingUp, TrendingDown, Check, ChevronsUpDown, Search, X, Repeat, CreditCard, Wallet, Banknote, Smartphone, CheckSquare, Square } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { EditarGrupoRecorrenteDialog } from '@/components/EditarGrupoRecorrenteDialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -87,7 +87,7 @@ export default function Lancamentos() {
   const [grupoSelecionado, setGrupoSelecionado] = useState<string | null>(null);
   const [gastoCartao, setGastoCartao] = useState(false);
   const [cartaoSelecionado, setCartaoSelecionado] = useState('');
-  const [metodoPagamento, setMetodoPagamento] = useState<'pix' | 'debito' | 'credito' | ''>('');
+  const [metodoPagamento, setMetodoPagamento] = useState<'pix' | 'debito' | 'credito' | 'dinheiro' | ''>('');
   const [despesaFixa, setDespesaFixa] = useState(false);
   const [mesesFixo, setMesesFixo] = useState(12);
   const [parcelado, setParcelado] = useState(false);
@@ -98,7 +98,7 @@ export default function Lancamentos() {
   const [modoSelecao, setModoSelecao] = useState(false);
   const [selecionados, setSelecionados] = useState<string[]>([]);
   const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
-  const [bulkMetodo, setBulkMetodo] = useState<'pix' | 'debito' | 'credito'>('pix');
+  const [bulkMetodo, setBulkMetodo] = useState<'pix' | 'debito' | 'credito' | 'dinheiro'>('pix');
   const [bulkCartao, setBulkCartao] = useState('');
   const [bulkSubmitting, setBulkSubmitting] = useState(false);
   
@@ -373,7 +373,7 @@ export default function Lancamentos() {
     });
     setGastoCartao(!!lancamento.cartao_id);
     setCartaoSelecionado(lancamento.cartao_id || '');
-    setMetodoPagamento((lancamento.metodo_pagamento as 'pix' | 'debito' | 'credito') || '');
+    setMetodoPagamento((lancamento.metodo_pagamento as 'pix' | 'debito' | 'credito' | 'dinheiro') || '');
     const catEdit = categorias.find(c => c.id === lancamento.categoria_id);
     if (catEdit?.tipo === 'receita' || catEdit?.tipo === 'despesa') {
       setTipoLancamento(catEdit.tipo);
@@ -897,7 +897,7 @@ export default function Lancamentos() {
                               setMetodoPagamento('');
                             } else {
                               setGastoCartao(false);
-                              setMetodoPagamento(value as 'pix' | 'debito');
+                              setMetodoPagamento(value as 'pix' | 'debito' | 'dinheiro');
                             }
                           }}
                           className="flex flex-wrap gap-2"
@@ -914,6 +914,13 @@ export default function Lancamentos() {
                             <Label htmlFor="debito-lanc" className="flex items-center gap-1 cursor-pointer text-sm">
                               <Wallet className="h-3.5 w-3.5 text-muted-foreground" />
                               Débito
+                            </Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="dinheiro" id="dinheiro-lanc" />
+                            <Label htmlFor="dinheiro-lanc" className="flex items-center gap-1 cursor-pointer text-sm">
+                              <Banknote className="h-3.5 w-3.5 text-income" />
+                              Dinheiro
                             </Label>
                           </div>
                           {cartoes.length > 0 && (
@@ -1245,20 +1252,22 @@ export default function Lancamentos() {
                               <Tooltip>
                                 <TooltipTrigger>
                                   <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-medium rounded ${
-                                    lancamento.metodo_pagamento === 'pix' 
+                                    lancamento.metodo_pagamento === 'pix' || lancamento.metodo_pagamento === 'dinheiro'
                                       ? 'bg-income/10 text-income' 
                                       : 'bg-muted text-muted-foreground'
                                   }`}>
                                     {lancamento.metodo_pagamento === 'pix' ? (
                                       <Smartphone className="h-3 w-3" />
+                                    ) : lancamento.metodo_pagamento === 'dinheiro' ? (
+                                      <Banknote className="h-3 w-3" />
                                     ) : (
                                       <Wallet className="h-3 w-3" />
                                     )}
-                                    {lancamento.metodo_pagamento === 'pix' ? 'PIX' : 'Débito'}
+                                    {lancamento.metodo_pagamento === 'pix' ? 'PIX' : lancamento.metodo_pagamento === 'dinheiro' ? 'Dinheiro' : 'Débito'}
                                   </span>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                  <p>Pago via {lancamento.metodo_pagamento === 'pix' ? 'PIX' : 'Débito'}</p>
+                                  <p>Pago via {lancamento.metodo_pagamento === 'pix' ? 'PIX' : lancamento.metodo_pagamento === 'dinheiro' ? 'Dinheiro' : 'Débito'}</p>
                                 </TooltipContent>
                               </Tooltip>
                             </TooltipProvider>
@@ -1367,7 +1376,7 @@ export default function Lancamentos() {
                 <Label className="font-medium">Método de pagamento</Label>
                 <RadioGroup 
                   value={bulkMetodo} 
-                  onValueChange={(value: 'pix' | 'debito' | 'credito') => {
+                  onValueChange={(value: 'pix' | 'debito' | 'credito' | 'dinheiro') => {
                     setBulkMetodo(value);
                     if (value !== 'credito') {
                       setBulkCartao('');
@@ -1387,6 +1396,13 @@ export default function Lancamentos() {
                     <Label htmlFor="bulk-debito" className="flex items-center gap-2 cursor-pointer flex-1">
                       <Wallet className="h-4 w-4 text-muted-foreground" />
                       <span>Débito</span>
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-3 p-3 rounded-lg border hover:bg-muted/50 cursor-pointer">
+                    <RadioGroupItem value="dinheiro" id="bulk-dinheiro" />
+                    <Label htmlFor="bulk-dinheiro" className="flex items-center gap-2 cursor-pointer flex-1">
+                      <Banknote className="h-4 w-4 text-income" />
+                      <span>Dinheiro</span>
                     </Label>
                   </div>
                   <div className="flex items-center space-x-3 p-3 rounded-lg border hover:bg-muted/50 cursor-pointer">

@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { Loader2, CreditCard, Repeat, Wallet, Smartphone } from 'lucide-react';
+import { Loader2, CreditCard, Repeat, Wallet, Smartphone, Banknote } from 'lucide-react';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { format, addMonths } from 'date-fns';
 import { parseLocalDate } from '@/lib/utils';
@@ -45,7 +45,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
   const [mesesFixo, setMesesFixo] = useState(12);
   const [gastoCartao, setGastoCartao] = useState(false);
   const [cartaoSelecionado, setCartaoSelecionado] = useState('');
-  const [metodoPagamento, setMetodoPagamento] = useState<'pix' | 'debito' | 'credito' | ''>('');
+  const [metodoPagamento, setMetodoPagamento] = useState<'pix' | 'debito' | 'credito' | 'dinheiro' | ''>('');
   const [formData, setFormData] = useState({
     categoria_id: '',
     valor: '',
@@ -351,7 +351,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
                       setMetodoPagamento('');
                     } else {
                       setGastoCartao(false);
-                      setMetodoPagamento(value as 'pix' | 'debito');
+                      setMetodoPagamento(value as 'pix' | 'debito' | 'dinheiro');
                     }
                   }}
                   className="flex flex-wrap gap-2"
@@ -368,6 +368,13 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
                     <Label htmlFor="debito" className="flex items-center gap-1 cursor-pointer text-sm">
                       <Wallet className="h-3.5 w-3.5 text-muted-foreground" />
                       Débito
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="dinheiro" id="dinheiro" />
+                    <Label htmlFor="dinheiro" className="flex items-center gap-1 cursor-pointer text-sm">
+                      <Banknote className="h-3.5 w-3.5 text-income" />
+                      Dinheiro
                     </Label>
                   </div>
                   {cartoes.length > 0 && (
