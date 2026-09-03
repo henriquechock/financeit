@@ -1024,7 +1024,7 @@ export default function Lancamentos() {
                           {despesaFixa && (
                             <div className="space-y-3 pt-2 border-t">
                               <p className="text-xs text-muted-foreground">
-                                Para gastos recorrentes como aluguel, água, luz, internet...
+                                Para gastos recorrentes como aluguel, água, luz, internet... Se o valor varia, lance uma média e ajuste depois clicando no valor na lista.
                               </p>
                               <div className="space-y-2">
                                 <Label>Repetir por quantos meses?</Label>
