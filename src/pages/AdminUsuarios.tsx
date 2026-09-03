@@ -213,7 +213,7 @@ export default function AdminUsuarios() {
       console.error('Error renewing access:', error);
       toast.error('Erro ao renovar acesso');
     } else {
-      toast.success('Acesso renovado por mais 30 dias!');
+      toast.success('Acesso renovado por mais 1 ano!');
       fetchUsers();
     }
   };
