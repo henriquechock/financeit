@@ -47,6 +47,8 @@ interface CartaoCredito {
   cor: string | null;
   ativo: boolean;
   criado_em: string;
+  gastos_periodo?: number;
+  pago_periodo?: number;
 }
 
 export default function Cartoes() {
@@ -59,10 +61,17 @@ export default function Cartoes() {
   const [cartaoToDelete, setCartaoToDelete] = useState<CartaoCredito | null>(null);
   const [gastosDialogOpen, setGastosDialogOpen] = useState(false);
   const [cartaoGastos, setCartaoGastos] = useState<CartaoCredito | null>(null);
+  const [pagarDialogOpen, setPagarDialogOpen] = useState(false);
+  const [cartaoPagar, setCartaoPagar] = useState<CartaoCredito | null>(null);
 
   const handleCardClick = (cartao: CartaoCredito) => {
     setCartaoGastos(cartao);
     setGastosDialogOpen(true);
+  };
+
+  const handlePagarClick = (cartao: CartaoCredito) => {
+    setCartaoPagar(cartao);
+    setPagarDialogOpen(true);
   };
 
   useEffect(() => {
@@ -80,34 +89,45 @@ export default function Cartoes() {
       .order('criado_em', { ascending: true });
 
     if (!error && data) {
-      // Recalcula o gasto da fatura com base nos lançamentos no crédito
-      // do período atual da fatura, corrigindo valores dessincronizados.
+      // Recalcula o gasto da fatura: despesas no crédito do período menos
+      // os pagamentos de fatura já registrados no mesmo período.
       const corrigidos = await Promise.all(data.map(async (cartao) => {
         const { inicio, fim } = periodoFaturaAtual(cartao.dia_fechamento);
-        const { data: lancs } = await supabase
-          .from('lancamentos')
-          .select('valor')
-          .eq('usuario_id', user?.id)
-          .eq('cartao_id', cartao.id)
-          .eq('tipo', 'despesa')
-          .eq('metodo_pagamento', 'credito')
-          .gte('data', inicio)
-          .lte('data', fim);
+        const [{ data: lancs }, { data: pagos }] = await Promise.all([
+          supabase
+            .from('lancamentos')
+            .select('valor')
+            .eq('usuario_id', user?.id)
+            .eq('cartao_id', cartao.id)
+            .eq('tipo', 'despesa')
+            .eq('metodo_pagamento', 'credito')
+            .gte('data', inicio)
+            .lte('data', fim),
+          supabase
+            .from('pagamentos_cartao')
+            .select('valor')
+            .eq('usuario_id', user?.id)
+            .eq('cartao_id', cartao.id)
+            .gte('data', inicio)
+            .lte('data', fim),
+        ]);
 
-        const gastoReal = (lancs || []).reduce((sum, l) => sum + Number(l.valor), 0);
+        const gastos = (lancs || []).reduce((sum, l) => sum + Number(l.valor), 0);
+        const pago = (pagos || []).reduce((sum, p) => sum + Number(p.valor), 0);
+        const gastoReal = Math.max(gastos - pago, 0);
         if (Math.abs(gastoReal - Number(cartao.valor_gasto_fatura)) > 0.009) {
           await supabase
             .from('cartoes_credito')
             .update({ valor_gasto_fatura: gastoReal })
             .eq('id', cartao.id);
-          return { ...cartao, valor_gasto_fatura: gastoReal };
         }
-        return cartao;
+        return { ...cartao, valor_gasto_fatura: gastoReal, gastos_periodo: gastos, pago_periodo: pago };
       }));
       setCartoes(corrigidos);
     }
     setLoading(false);
   };
+
 
   // Período da fatura atual: do dia após o último fechamento até o próximo fechamento
   const periodoFaturaAtual = (diaFechamento: number): { inicio: string; fim: string } => {
