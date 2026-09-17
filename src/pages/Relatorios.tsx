@@ -24,8 +24,18 @@ interface Lancamento {
   data: string;
   descricao: string | null;
   categoria_id: string | null;
+  metodo_pagamento: string | null;
+  grupo_recorrente_id: string | null;
   categorias: { nome: string; grupo_50_30_20?: string | null } | null;
+  cartoes_credito: { nome: string; cor: string | null } | null;
 }
+
+const METODO_LABELS: Record<string, string> = {
+  pix: 'PIX',
+  debito: 'Débito',
+  credito: 'Crédito',
+  dinheiro: 'Dinheiro',
+};
 
 const MONTHS = [
   { value: '1', label: 'Janeiro' },
