@@ -120,7 +120,7 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
       fimDate = setDate(hoje, diaFechamento);
     }
     return { inicio: format(inicioDate, 'yyyy-MM-dd'), fim: format(fimDate, 'yyyy-MM-dd') };
-  };
+  }
 
   const calcularDataFechamento = (diaFechamento: number): Date => {
     const hoje = new Date();
