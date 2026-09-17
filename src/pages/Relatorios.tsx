@@ -215,7 +215,11 @@ export default function Relatorios() {
                   {dreData.receitas.length > 0 ? (
                     <div className="divide-y divide-border/50">
                       {dreData.receitas.map((item, index) => (
-                        <div key={index} className="px-4 sm:px-6 py-3 flex justify-between items-center hover:bg-muted/30 transition-colors">
+                        <div
+                          key={index}
+                          className="px-4 sm:px-6 py-3 flex justify-between items-center hover:bg-muted/30 transition-colors cursor-pointer"
+                          onClick={() => setDetalhe({ nome: item.nome, tipo: 'receita' })}
+                        >
                           <span className="text-foreground pl-4">{item.nome}</span>
                           <span className="font-medium text-income">{formatCurrency(item.valor)}</span>
                         </div>
@@ -241,7 +245,11 @@ export default function Relatorios() {
                   {dreData.despesas.length > 0 ? (
                     <div className="divide-y divide-border/50">
                       {dreData.despesas.map((item, index) => (
-                        <div key={index} className="px-4 sm:px-6 py-3 flex justify-between items-center hover:bg-muted/30 transition-colors">
+                        <div
+                          key={index}
+                          className="px-4 sm:px-6 py-3 flex justify-between items-center hover:bg-muted/30 transition-colors cursor-pointer"
+                          onClick={() => setDetalhe({ nome: item.nome, tipo: 'despesa' })}
+                        >
                           <span className="text-foreground pl-4">{item.nome}</span>
                           <span className="font-medium text-expense">({formatCurrency(item.valor)})</span>
                         </div>
