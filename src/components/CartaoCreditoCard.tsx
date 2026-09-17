@@ -314,6 +314,16 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
             </span>
           </div>
 
+          {/* Pagar fatura */}
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={() => setPagarDialogOpen(true)}
+          >
+            <Wallet className="mr-2 h-4 w-4" />
+            Pagar fatura
+          </Button>
+
           {/* Link para página de cartões */}
           {cartoes.length > 1 && (
             <Button
@@ -334,6 +344,15 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
         cartao={selectedCartao}
         onSuccess={fetchCartoes}
       />
+
+      <PagarFaturaDialog
+        cartao={cartao}
+        valorEmAberto={Number(cartao.valor_gasto_fatura)}
+        open={pagarDialogOpen}
+        onOpenChange={setPagarDialogOpen}
+        onSuccess={fetchCartoes}
+      />
+
     </>
   );
 }
