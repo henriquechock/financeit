@@ -295,7 +295,8 @@ export default function Cartoes() {
               return (
                 <Card 
                   key={cartao.id} 
-                  className={`overflow-hidden transition-opacity ${!cartao.ativo ? 'opacity-50' : ''}`}
+                  className={`overflow-hidden transition-opacity cursor-pointer hover:shadow-md transition-shadow ${!cartao.ativo ? 'opacity-50' : ''}`}
+                  onClick={() => handleCardClick(cartao)}
                 >
                   <div 
                     className="h-2"
