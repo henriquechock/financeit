@@ -359,7 +359,7 @@ export default function Relatorios() {
               </DialogTitle>
             </DialogHeader>
             <div className="text-xs text-muted-foreground">
-              {selectedMonthLabel} de {selectedYear} • toque em uma linha no relatório para ver de onde veio cada valor
+              Origem dos lançamentos em {selectedMonthLabel} de {selectedYear}
             </div>
             <div className="flex-1 overflow-y-auto -mx-6 px-6">
               {(() => {
