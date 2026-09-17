@@ -254,10 +254,11 @@ export default function Lancamentos() {
       // Verificar se mudou o cartão ou valor para ajustar os saldos
       const valorAntigo = editingLancamento.valor;
       const cartaoAntigo = editingLancamento.cartao_id;
+      const eraCredito = editingLancamento.metodo_pagamento === 'credito';
       const valorNovo = parseFloat(formData.valor);
 
-      // Se tinha cartão antigo, decrementar o valor
-      if (cartaoAntigo && cartaoAntigo !== cartaoId) {
+      // Fatura só é afetada por gastos no crédito
+      if (eraCredito && cartaoAntigo) {
         const cartao = cartoes.find(c => c.id === cartaoAntigo);
         if (cartao) {
           await supabase
@@ -267,21 +268,12 @@ export default function Lancamentos() {
         }
       }
 
-      // Se tem cartão novo ou o mesmo cartão com valor diferente
-      if (cartaoId) {
+      if (gastoCartao && cartaoId) {
         const cartao = cartoes.find(c => c.id === cartaoId);
         if (cartao) {
-          let novoValorFatura = Number(cartao.valor_gasto_fatura);
-          if (cartaoId === cartaoAntigo) {
-            // Mesmo cartão, ajustar diferença
-            novoValorFatura = novoValorFatura - valorAntigo + valorNovo;
-          } else {
-            // Novo cartão, adicionar valor completo
-            novoValorFatura = novoValorFatura + valorNovo;
-          }
           await supabase
             .from('cartoes_credito')
-            .update({ valor_gasto_fatura: Math.max(0, novoValorFatura) })
+            .update({ valor_gasto_fatura: Number(cartao.valor_gasto_fatura) + valorNovo })
             .eq('id', cartaoId);
         }
       }
@@ -324,7 +316,7 @@ export default function Lancamentos() {
       if (error) {
         toast.error('Erro ao criar parcelas');
       } else {
-        if (cartaoId) {
+        if (gastoCartao && cartaoId) {
           const cartao = cartoes.find(c => c.id === cartaoId);
           if (cartao) {
             await supabase
@@ -361,7 +353,7 @@ export default function Lancamentos() {
       if (error) {
         toast.error('Erro ao criar lançamentos recorrentes');
       } else {
-        if (cartaoId) {
+        if (gastoCartao && cartaoId) {
           const cartao = cartoes.find(c => c.id === cartaoId);
           if (cartao) {
             await supabase
