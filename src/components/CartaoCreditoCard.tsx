@@ -107,7 +107,7 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
   };
 
   // Período da fatura atual: do dia após o último fechamento até o próximo fechamento
-  const periodoFaturaAtual = (diaFechamento: number): { inicio: string; fim: string } => {
+  function periodoFaturaAtual(diaFechamento: number): { inicio: string; fim: string } {
     const hoje = new Date();
     const diaAtual = hoje.getDate();
     let inicioDate: Date;
