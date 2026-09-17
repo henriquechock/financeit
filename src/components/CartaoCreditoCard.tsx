@@ -44,6 +44,8 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedCartao, setSelectedCartao] = useState<CartaoCredito | null>(null);
   const [gastosHojeCartao, setGastosHojeCartao] = useState(0);
+  const [pagarDialogOpen, setPagarDialogOpen] = useState(false);
+
 
   useEffect(() => {
     if (user) {
