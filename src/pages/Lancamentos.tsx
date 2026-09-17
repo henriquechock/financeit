@@ -229,14 +229,14 @@ export default function Lancamentos() {
       return;
     }
 
-    if (gastoCartao && !cartaoSelecionado) {
-      toast.error('Selecione um cartão de crédito');
+    if ((gastoCartao || metodoPagamento === 'debito') && cartoes.length > 0 && !cartaoSelecionado) {
+      toast.error('Selecione um cartão');
       return;
     }
 
     setSubmitting(true);
     const categoria = getSelectedCategoria();
-    const cartaoId = gastoCartao ? cartaoSelecionado : null;
+    const cartaoId = (gastoCartao || metodoPagamento === 'debito') ? cartaoSelecionado || null : null;
     const metodo = gastoCartao ? 'credito' : metodoPagamento || null;
 
     const lancamentoData = {

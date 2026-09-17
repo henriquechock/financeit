@@ -134,14 +134,14 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
       return;
     }
 
-    if (gastoCartao && !cartaoSelecionado) {
-      toast.error('Selecione um cartão de crédito');
+    if ((gastoCartao || metodoPagamento === 'debito') && cartoes.length > 0 && !cartaoSelecionado) {
+      toast.error('Selecione um cartão');
       return;
     }
 
     setSubmitting(true);
 
-    const cartaoId = gastoCartao ? cartaoSelecionado : null;
+    const cartaoId = (gastoCartao || metodoPagamento === 'debito') ? cartaoSelecionado || null : null;
     // Definir método de pagamento: se cartão selecionado = credito, senão usa o valor selecionado
     const metodo = gastoCartao ? 'credito' : metodoPagamento || null;
 
