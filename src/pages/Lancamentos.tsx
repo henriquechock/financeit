@@ -229,14 +229,14 @@ export default function Lancamentos() {
       return;
     }
 
-    if (gastoCartao && !cartaoSelecionado) {
-      toast.error('Selecione um cartão de crédito');
+    if ((gastoCartao || metodoPagamento === 'debito') && cartoes.length > 0 && !cartaoSelecionado) {
+      toast.error('Selecione um cartão');
       return;
     }
 
     setSubmitting(true);
     const categoria = getSelectedCategoria();
-    const cartaoId = gastoCartao ? cartaoSelecionado : null;
+    const cartaoId = (gastoCartao || metodoPagamento === 'debito') ? cartaoSelecionado || null : null;
     const metodo = gastoCartao ? 'credito' : metodoPagamento || null;
 
     const lancamentoData = {
@@ -254,10 +254,11 @@ export default function Lancamentos() {
       // Verificar se mudou o cartão ou valor para ajustar os saldos
       const valorAntigo = editingLancamento.valor;
       const cartaoAntigo = editingLancamento.cartao_id;
+      const eraCredito = editingLancamento.metodo_pagamento === 'credito';
       const valorNovo = parseFloat(formData.valor);
 
-      // Se tinha cartão antigo, decrementar o valor
-      if (cartaoAntigo && cartaoAntigo !== cartaoId) {
+      // Fatura só é afetada por gastos no crédito
+      if (eraCredito && cartaoAntigo) {
         const cartao = cartoes.find(c => c.id === cartaoAntigo);
         if (cartao) {
           await supabase
@@ -267,21 +268,12 @@ export default function Lancamentos() {
         }
       }
 
-      // Se tem cartão novo ou o mesmo cartão com valor diferente
-      if (cartaoId) {
+      if (gastoCartao && cartaoId) {
         const cartao = cartoes.find(c => c.id === cartaoId);
         if (cartao) {
-          let novoValorFatura = Number(cartao.valor_gasto_fatura);
-          if (cartaoId === cartaoAntigo) {
-            // Mesmo cartão, ajustar diferença
-            novoValorFatura = novoValorFatura - valorAntigo + valorNovo;
-          } else {
-            // Novo cartão, adicionar valor completo
-            novoValorFatura = novoValorFatura + valorNovo;
-          }
           await supabase
             .from('cartoes_credito')
-            .update({ valor_gasto_fatura: Math.max(0, novoValorFatura) })
+            .update({ valor_gasto_fatura: Number(cartao.valor_gasto_fatura) + valorNovo })
             .eq('id', cartaoId);
         }
       }
@@ -324,7 +316,7 @@ export default function Lancamentos() {
       if (error) {
         toast.error('Erro ao criar parcelas');
       } else {
-        if (cartaoId) {
+        if (gastoCartao && cartaoId) {
           const cartao = cartoes.find(c => c.id === cartaoId);
           if (cartao) {
             await supabase
@@ -361,7 +353,7 @@ export default function Lancamentos() {
       if (error) {
         toast.error('Erro ao criar lançamentos recorrentes');
       } else {
-        if (cartaoId) {
+        if (gastoCartao && cartaoId) {
           const cartao = cartoes.find(c => c.id === cartaoId);
           if (cartao) {
             await supabase
@@ -383,8 +375,8 @@ export default function Lancamentos() {
       if (error) {
         toast.error('Erro ao criar lançamento');
       } else {
-        // Atualizar valor gasto no cartão
-        if (cartaoId) {
+        // Atualizar valor gasto na fatura (apenas crédito)
+        if (gastoCartao && cartaoId) {
           const cartao = cartoes.find(c => c.id === cartaoId);
           if (cartao) {
             await supabase
@@ -412,7 +404,7 @@ export default function Lancamentos() {
       data: lancamento.data,
       descricao: lancamento.descricao || '',
     });
-    setGastoCartao(!!lancamento.cartao_id);
+    setGastoCartao(lancamento.metodo_pagamento === 'credito');
     setCartaoSelecionado(lancamento.cartao_id || '');
     setMetodoPagamento((lancamento.metodo_pagamento as 'pix' | 'debito' | 'credito' | 'dinheiro') || '');
     const catEdit = categorias.find(c => c.id === lancamento.categoria_id);
@@ -977,7 +969,7 @@ export default function Lancamentos() {
                       </div>
 
                       {/* Seleção do cartão */}
-                      {gastoCartao && cartoes.length > 0 && (
+                      {(gastoCartao || metodoPagamento === 'debito') && cartoes.length > 0 && (
                         <div className="space-y-2 pt-2 border-t">
                           <Label>Selecione o cartão</Label>
                           <Select value={cartaoSelecionado} onValueChange={setCartaoSelecionado}>
