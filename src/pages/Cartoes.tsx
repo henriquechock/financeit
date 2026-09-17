@@ -14,12 +14,15 @@ import {
   Calendar,
   Pencil,
   Trash2,
-  MoreVertical
+  MoreVertical,
+  Wallet
 } from 'lucide-react';
 import { format, differenceInDays, addMonths, setDate } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { CartaoCreditoDialog } from '@/components/CartaoCreditoDialog';
 import { CartaoGastosDialog } from '@/components/CartaoGastosDialog';
+import { PagarFaturaDialog } from '@/components/PagarFaturaDialog';
+
 import { toast } from 'sonner';
 import {
   DropdownMenu,
@@ -383,11 +386,16 @@ export default function Cartoes() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => handlePagarClick(cartao)}>
+                            <Wallet className="mr-2 h-4 w-4" />
+                            Pagar fatura
+                          </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => handleEditCartao(cartao)}>
                             <Pencil className="mr-2 h-4 w-4" />
                             Editar
                           </DropdownMenuItem>
                           <DropdownMenuItem 
+
                             onClick={() => handleDeleteClick(cartao)}
                             className="text-expense focus:text-expense"
                           >
@@ -437,13 +445,31 @@ export default function Cartoes() {
                           {formatCurrency(Math.max(Number(cartao.limite_total) - Number(cartao.valor_gasto_fatura), 0))}
                         </span>
                       </div>
+                      {Number(cartao.pago_periodo || 0) > 0 && (
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="text-muted-foreground">Pago na fatura</span>
+                          <span className="font-medium text-income">
+                            {formatCurrency(Number(cartao.pago_periodo))}
+                          </span>
+                        </div>
+                      )}
                       <div className="flex items-center justify-between text-sm">
                         <span className="text-muted-foreground">Gasto/dia permitido</span>
                         <span className="font-medium text-primary">
                           {formatCurrency(gastoDiarioPermitido)}
                         </span>
                       </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                        onClick={(e) => { e.stopPropagation(); handlePagarClick(cartao); }}
+                      >
+                        <Wallet className="mr-2 h-4 w-4" />
+                        Pagar fatura
+                      </Button>
                     </div>
+
                   </CardContent>
                 </Card>
               );
