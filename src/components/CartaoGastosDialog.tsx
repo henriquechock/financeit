@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { CreditCard, Calendar } from 'lucide-react';
+import { CreditCard, Calendar, Trash2 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { toast } from 'sonner';
 
 interface Cartao {
   id: string;
@@ -22,10 +24,18 @@ interface Lancamento {
   categorias?: { nome: string } | null;
 }
 
+interface PagamentoCartao {
+  id: string;
+  valor: number;
+  data: string;
+  descricao: string | null;
+}
+
 interface CartaoGastosDialogProps {
   cartao: Cartao | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onChanged?: () => void;
 }
 
 const MESES = [
@@ -33,12 +43,13 @@ const MESES = [
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
 ];
 
-export function CartaoGastosDialog({ cartao, open, onOpenChange }: CartaoGastosDialogProps) {
+export function CartaoGastosDialog({ cartao, open, onOpenChange, onChanged }: CartaoGastosDialogProps) {
   const { user } = useAuth();
   const hoje = new Date();
   const [mes, setMes] = useState(hoje.getMonth() + 1);
   const [ano, setAno] = useState(hoje.getFullYear());
   const [lancamentos, setLancamentos] = useState<Lancamento[]>([]);
+  const [pagamentos, setPagamentos] = useState<PagamentoCartao[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -54,26 +65,49 @@ export function CartaoGastosDialog({ cartao, open, onOpenChange }: CartaoGastosD
     const fimDate = new Date(ano, mes, 0);
     const fim = format(fimDate, 'yyyy-MM-dd');
 
-    const { data, error } = await supabase
-      .from('lancamentos')
-      .select('id, valor, data, descricao, categorias(nome)')
-      .eq('usuario_id', user?.id)
-      .eq('cartao_id', cartao.id)
-      .eq('tipo', 'despesa')
-      .gte('data', inicio)
-      .lte('data', fim)
-      .order('data', { ascending: false });
+    const [{ data, error }, { data: pags }] = await Promise.all([
+      supabase
+        .from('lancamentos')
+        .select('id, valor, data, descricao, categorias(nome)')
+        .eq('usuario_id', user?.id)
+        .eq('cartao_id', cartao.id)
+        .eq('tipo', 'despesa')
+        .gte('data', inicio)
+        .lte('data', fim)
+        .order('data', { ascending: false }),
+      supabase
+        .from('pagamentos_cartao')
+        .select('id, valor, data, descricao')
+        .eq('usuario_id', user?.id)
+        .eq('cartao_id', cartao.id)
+        .gte('data', inicio)
+        .lte('data', fim)
+        .order('data', { ascending: false }),
+    ]);
 
     if (!error && data) {
       setLancamentos(data as unknown as Lancamento[]);
     }
+    setPagamentos((pags || []) as PagamentoCartao[]);
     setLoading(false);
+  };
+
+  const excluirPagamento = async (id: string) => {
+    const { error } = await supabase.from('pagamentos_cartao').delete().eq('id', id);
+    if (error) {
+      toast.error('Erro ao excluir o pagamento');
+      return;
+    }
+    toast.success('Pagamento excluído');
+    fetchGastos();
+    onChanged?.();
   };
 
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
   const total = lancamentos.reduce((sum, l) => sum + Number(l.valor), 0);
+  const totalPago = pagamentos.reduce((sum, p) => sum + Number(p.valor), 0);
   const anos = Array.from({ length: 5 }, (_, i) => hoje.getFullYear() - 2 + i);
 
   return (
@@ -141,6 +175,47 @@ export function CartaoGastosDialog({ cartao, open, onOpenChange }: CartaoGastosD
                   </span>
                 </div>
               ))}
+            </div>
+          )}
+
+          {/* Pagamentos da fatura */}
+          {!loading && pagamentos.length > 0 && (
+            <div className="mt-4 pt-4 border-t border-border">
+              <p className="text-sm font-medium text-foreground mb-1">Pagamentos da fatura</p>
+              <p className="text-xs text-muted-foreground mb-2">
+                Abatem o limite usado e não entram nos relatórios.
+              </p>
+              <div className="divide-y divide-border">
+                {pagamentos.map((p) => (
+                  <div key={p.id} className="py-2 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm text-foreground truncate">
+                        {p.descricao || 'Pagamento de fatura'}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {format(parseISO(p.data), "dd/MM/yyyy", { locale: ptBR })}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span className="text-sm font-semibold text-income">
+                        -{formatCurrency(Number(p.valor))}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-expense"
+                        onClick={() => excluirPagamento(p.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center justify-between pt-2">
+                <span className="text-xs text-muted-foreground">Total pago</span>
+                <span className="text-sm font-semibold text-income">{formatCurrency(totalPago)}</span>
+              </div>
             </div>
           )}
         </div>

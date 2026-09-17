@@ -12,12 +12,15 @@ import {
   CheckCircle2,
   Calendar,
   Settings,
-  ChevronRight
+  ChevronRight,
+  Wallet
 } from 'lucide-react';
 import { format, differenceInDays, addMonths, setDate } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { CartaoCreditoDialog } from './CartaoCreditoDialog';
+import { PagarFaturaDialog } from './PagarFaturaDialog';
 import { useNavigate } from 'react-router-dom';
+
 
 interface CartaoCredito {
   id: string;
@@ -41,6 +44,8 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedCartao, setSelectedCartao] = useState<CartaoCredito | null>(null);
   const [gastosHojeCartao, setGastosHojeCartao] = useState(0);
+  const [pagarDialogOpen, setPagarDialogOpen] = useState(false);
+
 
   useEffect(() => {
     if (user) {
@@ -58,31 +63,42 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
       .order('criado_em', { ascending: true });
 
     if (!error && data) {
-      // Recalcula o gasto da fatura com base nos lançamentos no crédito
-      // do período atual da fatura, corrigindo valores dessincronizados.
+      // Recalcula o gasto da fatura: despesas no crédito do período menos
+      // os pagamentos de fatura já registrados no mesmo período.
       const corrigidos = await Promise.all(data.map(async (cartao) => {
         const { inicio, fim } = periodoFaturaAtual(cartao.dia_fechamento);
-        const { data: lancs } = await supabase
-          .from('lancamentos')
-          .select('valor')
-          .eq('usuario_id', user?.id)
-          .eq('cartao_id', cartao.id)
-          .eq('tipo', 'despesa')
-          .eq('metodo_pagamento', 'credito')
-          .gte('data', inicio)
-          .lte('data', fim);
+        const [{ data: lancs }, { data: pagos }] = await Promise.all([
+          supabase
+            .from('lancamentos')
+            .select('valor')
+            .eq('usuario_id', user?.id)
+            .eq('cartao_id', cartao.id)
+            .eq('tipo', 'despesa')
+            .eq('metodo_pagamento', 'credito')
+            .gte('data', inicio)
+            .lte('data', fim),
+          supabase
+            .from('pagamentos_cartao')
+            .select('valor')
+            .eq('usuario_id', user?.id)
+            .eq('cartao_id', cartao.id)
+            .gte('data', inicio)
+            .lte('data', fim),
+        ]);
 
-        const gastoReal = (lancs || []).reduce((sum, l) => sum + Number(l.valor), 0);
+        const gastos = (lancs || []).reduce((sum, l) => sum + Number(l.valor), 0);
+        const pago = (pagos || []).reduce((sum, p) => sum + Number(p.valor), 0);
+        const gastoReal = Math.max(gastos - pago, 0);
         if (Math.abs(gastoReal - Number(cartao.valor_gasto_fatura)) > 0.009) {
           await supabase
             .from('cartoes_credito')
             .update({ valor_gasto_fatura: gastoReal })
             .eq('id', cartao.id);
-          return { ...cartao, valor_gasto_fatura: gastoReal };
         }
-        return cartao;
+        return { ...cartao, valor_gasto_fatura: gastoReal };
       }));
       setCartoes(corrigidos);
+
       // Se houver cartões, buscar gastos de hoje do primeiro cartão
       if (data.length > 0) {
         fetchGastosHojeCartao(data[0].id);
@@ -303,6 +319,16 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
             </span>
           </div>
 
+          {/* Pagar fatura */}
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={() => setPagarDialogOpen(true)}
+          >
+            <Wallet className="mr-2 h-4 w-4" />
+            Pagar fatura
+          </Button>
+
           {/* Link para página de cartões */}
           {cartoes.length > 1 && (
             <Button
@@ -323,6 +349,15 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
         cartao={selectedCartao}
         onSuccess={fetchCartoes}
       />
+
+      <PagarFaturaDialog
+        cartao={cartao}
+        valorEmAberto={Number(cartao.valor_gasto_fatura)}
+        open={pagarDialogOpen}
+        onOpenChange={setPagarDialogOpen}
+        onSuccess={fetchCartoes}
+      />
+
     </>
   );
 }

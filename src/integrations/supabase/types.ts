@@ -185,6 +185,44 @@ export type Database = {
         }
         Relationships: []
       }
+      pagamentos_cartao: {
+        Row: {
+          cartao_id: string
+          criado_em: string
+          data: string
+          descricao: string | null
+          id: string
+          usuario_id: string
+          valor: number
+        }
+        Insert: {
+          cartao_id: string
+          criado_em?: string
+          data?: string
+          descricao?: string | null
+          id?: string
+          usuario_id: string
+          valor: number
+        }
+        Update: {
+          cartao_id?: string
+          criado_em?: string
+          data?: string
+          descricao?: string | null
+          id?: string
+          usuario_id?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pagamentos_cartao_cartao_id_fkey"
+            columns: ["cartao_id"]
+            isOneToOne: false
+            referencedRelation: "cartoes_credito"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           criado_em: string
