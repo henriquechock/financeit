@@ -489,7 +489,17 @@ export default function Cartoes() {
         cartao={cartaoGastos}
         open={gastosDialogOpen}
         onOpenChange={setGastosDialogOpen}
+        onChanged={fetchCartoes}
       />
+
+      <PagarFaturaDialog
+        cartao={cartaoPagar}
+        valorEmAberto={Number(cartaoPagar?.valor_gasto_fatura || 0)}
+        open={pagarDialogOpen}
+        onOpenChange={setPagarDialogOpen}
+        onSuccess={fetchCartoes}
+      />
+
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
