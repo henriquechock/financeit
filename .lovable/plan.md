@@ -1,27 +1,19 @@
-# Atualizar preço para R$ 97,00 por ano
+# Baixar (pagar) a fatura do cartão e liberar limite
 
-## Situação atual
+Hoje o valor gasto do cartão é sempre recalculado somando os lançamentos no crédito do período da fatura. Por isso não existe como abater um pagamento: qualquer ajuste manual é sobrescrito na próxima abertura da tela. A solução é registrar os pagamentos de fatura em um lugar separado dos lançamentos, para o limite voltar sem duplicar nada no relatório.
 
-Ao verificar o código em `src/pages/Landing.tsx`, o valor **29,90 não existe mais** — ele já foi substituído anteriormente. Atualmente as duas seções de preço (topo e seção final) mostram:
+## O que você vai poder fazer
 
-- `R$ 397,00` (riscado)
-- `R$ 97,00` (em destaque)
-- Texto: "Pagamento anual • Acesso completo"
+- No menu de três pontinhos de cada cartão (e dentro do painel de gastos do cartão), uma opção **Pagar fatura**.
+- Ao abrir, o app já sugere o valor total em aberto; você pode pagar tudo ou digitar um valor parcial, com a data do pagamento.
+- Assim que confirmar, o limite usado cai, o "Disponível" e o "Gasto/dia permitido" sobem na hora — mesmo antes do fechamento.
+- O cartão passa a mostrar uma linha **Pago** com o valor abatido no período, e o painel de gastos lista os pagamentos feitos, com opção de excluir um pagamento lançado por engano.
+- Esses pagamentos **não entram** no relatório DRE nem na lista de lançamentos, então nada é contado duas vezes (a despesa original já foi registrada quando você fez a compra no crédito).
 
-A imagem enviada mostra o estado antigo (provavelmente cache do navegador ou versão publicada antes da última atualização).
+## Detalhes técnicos
 
-## O que será feito
-
-Para deixar explícito que se trata de cobrança anual, ajustar o preço destacado nas duas seções:
-
-- Linha 233 e 777: trocar `R$ 97,00` por `R$ 97,00/ano`
-
-Assim o usuário vê claramente "R$ 97,00/ano" ao lado do valor riscado de R$ 397,00.
-
-## Arquivos alterados
-
-- `src/pages/Landing.tsx` (2 linhas)
-
-## Observação
-
-Depois de aplicar, recomendo dar um **hard refresh** (Ctrl+Shift+R) no preview para limpar o cache e ver o valor atualizado.
+1. Nova tabela `pagamentos_cartao`: `id`, `usuario_id`, `cartao_id` (FK), `valor` (numeric > 0), `data` (date), `descricao` (opcional), `criado_em`. GRANT para `authenticated`/`service_role`, RLS habilitada com as 4 políticas por `auth.uid() = usuario_id`. Índice em (`cartao_id`, `data`).
+2. `src/pages/Cartoes.tsx` e `src/components/CartaoCreditoCard.tsx`: no recálculo, além de somar as despesas no crédito do período da fatura, somar os `pagamentos_cartao` do mesmo período e gravar `valor_gasto_fatura = max(gastos - pagos, 0)`. Guardar `gastos` e `pagos` em estado para exibir a linha "Pago".
+3. Novo `src/components/PagarFaturaDialog.tsx`: input de valor (máscara igual à usada nos lançamentos), data padrão hoje, botão "Pagar valor total", insere em `pagamentos_cartao` e chama `onSuccess` para recarregar.
+4. `src/components/CartaoGastosDialog.tsx`: nova seção "Pagamentos da fatura" no período selecionado, com total e botão de excluir por item.
+5. Nenhuma alteração em `src/pages/Relatorios.tsx` nem em `Lancamentos.tsx` — a nova tabela é ignorada por eles por construção.
