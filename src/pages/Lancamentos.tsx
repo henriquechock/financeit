@@ -375,8 +375,8 @@ export default function Lancamentos() {
       if (error) {
         toast.error('Erro ao criar lançamento');
       } else {
-        // Atualizar valor gasto no cartão
-        if (cartaoId) {
+        // Atualizar valor gasto na fatura (apenas crédito)
+        if (gastoCartao && cartaoId) {
           const cartao = cartoes.find(c => c.id === cartaoId);
           if (cartao) {
             await supabase
@@ -969,7 +969,7 @@ export default function Lancamentos() {
                       </div>
 
                       {/* Seleção do cartão */}
-                      {gastoCartao && cartoes.length > 0 && (
+                      {(gastoCartao || metodoPagamento === 'debito') && cartoes.length > 0 && (
                         <div className="space-y-2 pt-2 border-t">
                           <Label>Selecione o cartão</Label>
                           <Select value={cartaoSelecionado} onValueChange={setCartaoSelecionado}>

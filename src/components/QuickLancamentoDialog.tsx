@@ -180,7 +180,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
         if (error) throw error;
 
         // Atualizar valor gasto no cartão (soma das parcelas que entram na fatura atual)
-        if (cartaoId) {
+        if (gastoCartao && cartaoId) {
           const cartao = cartoes.find(c => c.id === cartaoId);
           if (cartao) {
             // Apenas a primeira parcela entra na fatura atual
@@ -220,7 +220,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
         if (error) throw error;
 
         // Atualizar valor gasto no cartão (apenas a primeira parcela do mês atual)
-        if (cartaoId) {
+        if (gastoCartao && cartaoId) {
           const cartao = cartoes.find(c => c.id === cartaoId);
           if (cartao) {
             await supabase
@@ -249,7 +249,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
         if (error) throw error;
 
         // Atualizar valor gasto no cartão
-        if (cartaoId) {
+        if (gastoCartao && cartaoId) {
           const cartao = cartoes.find(c => c.id === cartaoId);
           if (cartao) {
             await supabase
@@ -390,7 +390,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
               </div>
 
               {/* Seleção do cartão - apenas se crédito */}
-              {gastoCartao && cartoes.length > 0 && (
+              {(gastoCartao || metodoPagamento === 'debito') && cartoes.length > 0 && (
                 <div className="space-y-2 pt-2 border-t">
                   <Label>Selecione o cartão</Label>
                   <Select value={cartaoSelecionado} onValueChange={setCartaoSelecionado}>
