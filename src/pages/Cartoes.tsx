@@ -19,6 +19,7 @@ import {
 import { format, differenceInDays, addMonths, setDate } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { CartaoCreditoDialog } from '@/components/CartaoCreditoDialog';
+import { CartaoGastosDialog } from '@/components/CartaoGastosDialog';
 import { toast } from 'sonner';
 import {
   DropdownMenu,
@@ -56,6 +57,13 @@ export default function Cartoes() {
   const [selectedCartao, setSelectedCartao] = useState<CartaoCredito | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [cartaoToDelete, setCartaoToDelete] = useState<CartaoCredito | null>(null);
+  const [gastosDialogOpen, setGastosDialogOpen] = useState(false);
+  const [cartaoGastos, setCartaoGastos] = useState<CartaoCredito | null>(null);
+
+  const handleCardClick = (cartao: CartaoCredito) => {
+    setCartaoGastos(cartao);
+    setGastosDialogOpen(true);
+  };
 
   useEffect(() => {
     if (user) {
