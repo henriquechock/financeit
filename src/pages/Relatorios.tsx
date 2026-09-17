@@ -68,6 +68,7 @@ export default function Relatorios() {
   const [selectedYear, setSelectedYear] = useState(String(currentYear));
   const [loading, setLoading] = useState(true);
   const [config, setConfig] = useState<{ renda_mensal_fixa: number; usar_renda_fixa: boolean } | null>(null);
+  const [detalhe, setDetalhe] = useState<{ nome: string; tipo: string } | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -83,7 +84,7 @@ export default function Relatorios() {
 
     const { data, error } = await supabase
       .from('lancamentos')
-      .select('*, categorias(nome, grupo_50_30_20)')
+      .select('*, categorias(nome, grupo_50_30_20), cartoes_credito(nome, cor)')
       .eq('usuario_id', user?.id)
       .gte('data', startDate.toISOString().split('T')[0])
       .lte('data', endDate.toISOString().split('T')[0])
