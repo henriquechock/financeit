@@ -106,6 +106,22 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
     }
   };
 
+  // Período da fatura atual: do dia após o último fechamento até o próximo fechamento
+  const periodoFaturaAtual = (diaFechamento: number): { inicio: string; fim: string } => {
+    const hoje = new Date();
+    const diaAtual = hoje.getDate();
+    let inicioDate: Date;
+    let fimDate: Date;
+    if (diaAtual > diaFechamento) {
+      inicioDate = setDate(hoje, diaFechamento + 1);
+      fimDate = setDate(addMonths(hoje, 1), diaFechamento);
+    } else {
+      inicioDate = setDate(addMonths(hoje, -1), diaFechamento + 1);
+      fimDate = setDate(hoje, diaFechamento);
+    }
+    return { inicio: format(inicioDate, 'yyyy-MM-dd'), fim: format(fimDate, 'yyyy-MM-dd') };
+  };
+
   const calcularDataFechamento = (diaFechamento: number): Date => {
     const hoje = new Date();
     const diaAtual = hoje.getDate();
