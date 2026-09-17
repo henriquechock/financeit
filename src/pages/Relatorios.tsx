@@ -348,6 +348,90 @@ export default function Relatorios() {
             </div>
           </>
         )}
+
+        {/* Detalhe da categoria */}
+        <Dialog open={!!detalhe} onOpenChange={(open) => !open && setDetalhe(null)}>
+          <DialogContent className="max-w-md max-h-[85vh] flex flex-col">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <ArrowLeftRight className={`h-5 w-5 ${detalhe?.tipo === 'receita' ? 'text-income' : 'text-expense'}`} />
+                {detalhe?.tipo === 'receita' ? 'Receitas' : 'Despesas'} — {detalhe?.nome}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="text-xs text-muted-foreground">
+              {selectedMonthLabel} de {selectedYear} • toque em uma linha no relatório para ver de onde veio cada valor
+            </div>
+            <div className="flex-1 overflow-y-auto -mx-6 px-6">
+              {(() => {
+                const itens = lancamentos.filter((l) =>
+                  (l.categorias?.nome || 'Sem categoria') === detalhe?.nome &&
+                  (detalhe.tipo === 'receita' ? l.tipo === 'receita' : l.tipo !== 'receita')
+                );
+                if (itens.length === 0) {
+                  return (
+                    <p className="text-sm text-muted-foreground text-center py-8">
+                      Nenhum lançamento encontrado.
+                    </p>
+                  );
+                }
+                const total = itens.reduce((sum, l) => sum + Number(l.valor), 0);
+                return (
+                  <div className="divide-y divide-border">
+                    {itens.map((l) => {
+                      const metodo = l.metodo_pagamento ? METODO_LABELS[l.metodo_pagamento] || l.metodo_pagamento : null;
+                      return (
+                        <div key={l.id} className="py-3">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium text-foreground truncate">
+                                {l.descricao || l.categorias?.nome || 'Sem descrição'}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {format(new Date(`${l.data}T12:00:00`), "dd/MM/yyyy", { locale: ptBR })}
+                              </p>
+                            </div>
+                            <span className={`text-sm font-semibold shrink-0 ${detalhe.tipo === 'receita' ? 'text-income' : 'text-expense'}`}>
+                              {formatCurrency(Number(l.valor))}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                            {metodo && (
+                              <Badge variant="secondary" className="text-xs gap-1">
+                                {l.metodo_pagamento === 'credito' && l.cartoes_credito ? (
+                                  <>
+                                    <CreditCard className="h-3 w-3" style={{ color: l.cartoes_credito.cor || undefined }} />
+                                    {l.cartoes_credito.nome}
+                                  </>
+                                ) : (
+                                  metodo
+                                )}
+                              </Badge>
+                            )}
+                            {l.metodo_pagamento === 'credito' && l.cartoes_credito && (
+                              <Badge variant="outline" className="text-xs">Crédito</Badge>
+                            )}
+                            {l.grupo_recorrente_id && (
+                              <Badge variant="outline" className="text-xs gap-1">
+                                <Repeat className="h-3 w-3" />
+                                Recorrente
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                    <div className="py-3 flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground">Total</span>
+                      <span className={`text-lg font-bold ${detalhe.tipo === 'receita' ? 'text-income' : 'text-expense'}`}>
+                        {detalhe.tipo === 'receita' ? '' : '('}{formatCurrency(total)}{detalhe.tipo === 'receita' ? '' : ')'}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </AppLayout>
   );
