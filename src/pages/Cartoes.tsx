@@ -19,6 +19,7 @@ import {
 import { format, differenceInDays, addMonths, setDate } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { CartaoCreditoDialog } from '@/components/CartaoCreditoDialog';
+import { CartaoGastosDialog } from '@/components/CartaoGastosDialog';
 import { toast } from 'sonner';
 import {
   DropdownMenu,
@@ -56,6 +57,13 @@ export default function Cartoes() {
   const [selectedCartao, setSelectedCartao] = useState<CartaoCredito | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [cartaoToDelete, setCartaoToDelete] = useState<CartaoCredito | null>(null);
+  const [gastosDialogOpen, setGastosDialogOpen] = useState(false);
+  const [cartaoGastos, setCartaoGastos] = useState<CartaoCredito | null>(null);
+
+  const handleCardClick = (cartao: CartaoCredito) => {
+    setCartaoGastos(cartao);
+    setGastosDialogOpen(true);
+  };
 
   useEffect(() => {
     if (user) {
@@ -287,7 +295,8 @@ export default function Cartoes() {
               return (
                 <Card 
                   key={cartao.id} 
-                  className={`overflow-hidden transition-opacity ${!cartao.ativo ? 'opacity-50' : ''}`}
+                  className={`overflow-hidden transition-opacity cursor-pointer hover:shadow-md transition-shadow ${!cartao.ativo ? 'opacity-50' : ''}`}
+                  onClick={() => handleCardClick(cartao)}
                 >
                   <div 
                     className="h-2"
@@ -308,7 +317,7 @@ export default function Cartoes() {
                         )}
                       </CardTitle>
                       <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
+                        <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                           <Button variant="ghost" size="icon" className="h-8 w-8">
                             <MoreVertical className="h-4 w-4" />
                           </Button>
@@ -388,6 +397,12 @@ export default function Cartoes() {
         onOpenChange={setDialogOpen}
         cartao={selectedCartao}
         onSuccess={fetchCartoes}
+      />
+
+      <CartaoGastosDialog
+        cartao={cartaoGastos}
+        open={gastosDialogOpen}
+        onOpenChange={setGastosDialogOpen}
       />
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
