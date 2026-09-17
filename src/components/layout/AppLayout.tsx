@@ -62,7 +62,7 @@ export function AppLayout({ children, requireAdmin = false }: AppLayoutProps) {
         <>
           <MobileHeader onMenuClick={() => setSidebarOpen(true)} />
           <MobileSidebar open={sidebarOpen} onOpenChange={setSidebarOpen} />
-          <main className="pt-14 min-h-screen p-4 pb-24">
+          <main className="pt-[calc(3.5rem+env(safe-area-inset-top))] min-h-screen p-4 pb-24">
             {children}
           </main>
         </>
