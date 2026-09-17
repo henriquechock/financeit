@@ -404,7 +404,7 @@ export default function Lancamentos() {
       data: lancamento.data,
       descricao: lancamento.descricao || '',
     });
-    setGastoCartao(!!lancamento.cartao_id);
+    setGastoCartao(lancamento.metodo_pagamento === 'credito');
     setCartaoSelecionado(lancamento.cartao_id || '');
     setMetodoPagamento((lancamento.metodo_pagamento as 'pix' | 'debito' | 'credito' | 'dinheiro') || '');
     const catEdit = categorias.find(c => c.id === lancamento.categoria_id);
