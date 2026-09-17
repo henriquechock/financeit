@@ -12,12 +12,15 @@ import {
   CheckCircle2,
   Calendar,
   Settings,
-  ChevronRight
+  ChevronRight,
+  Wallet
 } from 'lucide-react';
 import { format, differenceInDays, addMonths, setDate } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { CartaoCreditoDialog } from './CartaoCreditoDialog';
+import { PagarFaturaDialog } from './PagarFaturaDialog';
 import { useNavigate } from 'react-router-dom';
+
 
 interface CartaoCredito {
   id: string;
