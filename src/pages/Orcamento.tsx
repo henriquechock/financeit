@@ -158,6 +158,8 @@ export default function Orcamento() {
           .lte('data', dataFimStr).order('id').range(from, to))
       ]);
 
+      const failed = [projecoesRes, historicoProjecoesRes, categoriasRes, lancamentosRes, historicoLancamentosRes].find(r=>r.error);
+      if (failed) throw failed.error;
       setProjecoes(projecoesRes.data || []);
       setHistoricoProjecoes(historicoProjecoesRes.data || []);
       setCategorias(categoriasRes.data || []);

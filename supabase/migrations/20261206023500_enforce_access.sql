@@ -9,6 +9,9 @@ CREATE OR REPLACE FUNCTION public.has_active_access() RETURNS boolean LANGUAGE s
 $$;
 REVOKE ALL ON FUNCTION public.has_active_access() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.has_active_access() TO authenticated;
+DROP FUNCTION IF EXISTS public.admin_update_profile(uuid,text,public.app_role,text);
+DROP POLICY IF EXISTS "Only admins can manage roles" ON public.user_roles;
+DROP POLICY IF EXISTS "Admins can update any profile" ON public.profiles;
 DROP POLICY IF EXISTS "Allow insert during signup" ON public.profiles;
 DROP POLICY IF EXISTS "Users can update own profile non-sensitive" ON public.profiles;
 -- Profiles can be changed through the administrator RPC; signup trigger remains unchanged.

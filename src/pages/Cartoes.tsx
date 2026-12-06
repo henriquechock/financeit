@@ -374,6 +374,7 @@ export default function Cartoes() {
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
+                    {cartao.saldo_inicial == null && <p className="text-xs text-amber-600">Cartão antigo: confira o saldo inicial na edição antes de confiar no limite calculado.</p>}
                     {/* Limite e Uso */}
                     <div className="space-y-2">
                       <div className="flex justify-between text-sm">

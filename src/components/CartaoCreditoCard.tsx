@@ -1,3 +1,5 @@
+import { fetchAllPages, localDate } from "@/lib/pagination";
+import { closingDate, invoicePeriod, cardTotals } from "@/lib/cardFinance";
 import { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -28,6 +30,8 @@ interface CartaoCredito {
   limite_total: number;
   dia_fechamento: number;
   valor_gasto_fatura: number;
+  saldo_inicial?: number | null;
+  limite_comprometido?: number;
   cor: string | null;
   ativo: boolean;
 }
@@ -53,6 +57,12 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
     }
   }, [user]);
 
+  useEffect(() => {
+    const refresh = () => { if (user) void fetchCartoes(); };
+    window.addEventListener('financeit:refresh', refresh);
+    return () => window.removeEventListener('financeit:refresh', refresh);
+  }, [user]);
+
   const fetchCartoes = async () => {
     setLoading(true);
     const { data, error } = await supabase
@@ -62,49 +72,29 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
       .eq('ativo', true)
       .order('criado_em', { ascending: true });
 
-    if (!error && data) {
-      // Recalcula o gasto da fatura: despesas no crédito do período menos
-      // os pagamentos de fatura já registrados no mesmo período.
-      const corrigidos = await Promise.all(data.map(async (cartao) => {
-        const { inicio, fim } = periodoFaturaAtual(cartao.dia_fechamento);
-        const [{ data: lancs }, { data: pagos }] = await Promise.all([
-          supabase
-            .from('lancamentos')
-            .select('valor')
-            .eq('usuario_id', user?.id)
-            .eq('cartao_id', cartao.id)
-            .eq('tipo', 'despesa')
-            .eq('metodo_pagamento', 'credito')
-            .gte('data', inicio)
-            .lte('data', fim),
-          supabase
-            .from('pagamentos_cartao')
-            .select('valor')
-            .eq('usuario_id', user?.id)
-            .eq('cartao_id', cartao.id)
-            .gte('data', inicio)
-            .lte('data', fim),
+    try {
+      if (error) throw error;
+      const corrigidos = await Promise.all((data || []).map(async (cartao) => {
+        const hoje = localDate(new Date());
+        const { inicio, fim } = invoicePeriod(new Date(), cartao.dia_fechamento);
+        const [lancs, pagos] = await Promise.all([
+          fetchAllPages((from,to) => supabase.from('lancamentos').select('id,valor,data,descricao,grupo_recorrente_id').eq('usuario_id',user?.id).eq('cartao_id',cartao.id).eq('tipo','despesa').eq('metodo_pagamento','credito').order('id').range(from,to)),
+          fetchAllPages((from,to) => supabase.from('pagamentos_cartao').select('id,valor,data').eq('usuario_id',user?.id).eq('cartao_id',cartao.id).lte('data',hoje).order('id').range(from,to))
         ]);
-
-        const gastos = (lancs || []).reduce((sum, l) => sum + Number(l.valor), 0);
-        const pago = (pagos || []).reduce((sum, p) => sum + Number(p.valor), 0);
-        const gastoReal = Math.max(gastos - pago, 0);
-        if (Math.abs(gastoReal - Number(cartao.valor_gasto_fatura)) > 0.009) {
-          await supabase
-            .from('cartoes_credito')
-            .update({ valor_gasto_fatura: gastoReal })
-            .eq('id', cartao.id);
-        }
-        return { ...cartao, valor_gasto_fatura: gastoReal };
+        if (lancs.error || pagos.error) throw lancs.error || pagos.error;
+        const totals = cardTotals(lancs.data || [], pagos.data || [], hoje, fim, Number(cartao.saldo_inicial ?? 0));
+        const gastos = (lancs.data || []).filter(l=>l.data>=inicio && l.data<=fim).reduce((sum,l)=>sum+Number(l.valor),0);
+        const pago = (pagos.data || []).filter(p=>p.data>=inicio).reduce((sum,p)=>sum+Number(p.valor),0);
+        return {...cartao, valor_gasto_fatura: totals.open, limite_comprometido: totals.committed, gastos_periodo:gastos, pago_periodo:pago};
       }));
       setCartoes(corrigidos);
-
-      // Se houver cartões, buscar gastos de hoje do primeiro cartão
-      if (data.length > 0) {
-        fetchGastosHojeCartao(data[0].id);
-      }
-    }
-    setLoading(false);
+      if (corrigidos.length) void fetchGastosHojeCartao(corrigidos[0].id);
+      else setGastosHojeCartao(0);
+    } catch (error) {
+      console.error(error);
+      setCartoes([]);
+      setGastosHojeCartao(0);
+    } finally { setLoading(false); }
   };
 
   const fetchGastosHojeCartao = async (cartaoId: string) => {
@@ -114,7 +104,7 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
       .select('valor')
       .eq('usuario_id', user?.id)
       .eq('cartao_id', cartaoId)
-      .eq('data', hoje);
+      .eq('data', hoje).eq('tipo','despesa').eq('metodo_pagamento','credito');
 
     if (!error && data) {
       const total = data.reduce((sum, l) => sum + Number(l.valor), 0);
@@ -122,37 +112,7 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
     }
   };
 
-  // Período da fatura atual: do dia após o último fechamento até o próximo fechamento
-  function periodoFaturaAtual(diaFechamento: number): { inicio: string; fim: string } {
-    const hoje = new Date();
-    const diaAtual = hoje.getDate();
-    let inicioDate: Date;
-    let fimDate: Date;
-    if (diaAtual > diaFechamento) {
-      inicioDate = setDate(hoje, diaFechamento + 1);
-      fimDate = setDate(addMonths(hoje, 1), diaFechamento);
-    } else {
-      inicioDate = setDate(addMonths(hoje, -1), diaFechamento + 1);
-      fimDate = setDate(hoje, diaFechamento);
-    }
-    return { inicio: format(inicioDate, 'yyyy-MM-dd'), fim: format(fimDate, 'yyyy-MM-dd') };
-  }
-
-  const calcularDataFechamento = (diaFechamento: number): Date => {
-    const hoje = new Date();
-    const diaAtual = hoje.getDate();
-    
-    let dataFechamento: Date;
-    if (diaAtual > diaFechamento) {
-      // Fatura fecha no próximo mês
-      dataFechamento = setDate(addMonths(hoje, 1), diaFechamento);
-    } else {
-      // Fatura fecha neste mês
-      dataFechamento = setDate(hoje, diaFechamento);
-    }
-    
-    return dataFechamento;
-  };
+  const calcularDataFechamento = (dia: number) => closingDate(new Date(), dia);
 
   const calcularDiasRestantes = (dataFechamento: Date): number => {
     const hoje = new Date();
@@ -241,9 +201,9 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
   const cartao = cartoes[0];
   const dataFechamento = calcularDataFechamento(cartao.dia_fechamento);
   const diasRestantes = calcularDiasRestantes(dataFechamento);
-  const limiteDisponivel = calcularLimiteDisponivel(Number(cartao.limite_total), Number(cartao.valor_gasto_fatura));
+  const limiteDisponivel = calcularLimiteDisponivel(Number(cartao.limite_total), Number(cartao.limite_comprometido ?? cartao.valor_gasto_fatura));
   const gastoDiarioPermitido = calcularGastoDiario(limiteDisponivel, diasRestantes);
-  const percentualUsado = (Number(cartao.valor_gasto_fatura) / Number(cartao.limite_total)) * 100;
+  const percentualUsado = (Number(cartao.limite_comprometido ?? cartao.valor_gasto_fatura) / Number(cartao.limite_total)) * 100;
   // Calcular gastos de hoje usando os lançamentos vinculados ao cartão
   const gastosDia = gastosHojeCartao > 0 ? gastosHojeCartao : gastosHoje;
   const alertStatus = getAlertStatus(gastosDia, gastoDiarioPermitido);
@@ -278,7 +238,7 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Limite usado</span>
               <span className="font-medium">
-                {formatCurrency(Number(cartao.valor_gasto_fatura))} / {formatCurrency(Number(cartao.limite_total))}
+                {formatCurrency(Number(cartao.limite_comprometido ?? cartao.valor_gasto_fatura))} / {formatCurrency(Number(cartao.limite_total))}
               </span>
             </div>
             <Progress 
@@ -352,7 +312,7 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
 
       <PagarFaturaDialog
         cartao={cartao}
-        valorEmAberto={Number(cartao.valor_gasto_fatura)}
+        valorEmAberto={Number(cartao.limite_comprometido ?? cartao.valor_gasto_fatura)}
         open={pagarDialogOpen}
         onOpenChange={setPagarDialogOpen}
         onSuccess={fetchCartoes}
