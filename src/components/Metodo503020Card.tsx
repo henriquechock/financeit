@@ -108,12 +108,12 @@ export function Metodo503020Card({ month, year, lancamentos }: Metodo503020CardP
       : receitasMes;
 
     // Mapa de categoria -> grupo
-    const categoriaGrupoMap = new Map(categorias.map((c) => [c.id, c.grupo_50_30_20 || 'desejo']));
+    const categoriaGrupoMap = new Map(categorias.map((c) => [c.id, c.grupo_50_30_20 || 'sem_classificacao']));
 
     // Calcular orçado por grupo (projeções)
     const orcadoPorGrupo: Record<string, number> = { necessidade: 0, desejo: 0, poupanca: 0 };
     projecoes.forEach((p) => {
-      const grupo = categoriaGrupoMap.get(p.categoria_id) || 'desejo';
+      const grupo = categoriaGrupoMap.get(p.categoria_id) || 'sem_classificacao';
       if (orcadoPorGrupo[grupo] !== undefined) {
         orcadoPorGrupo[grupo] += Number(p.valor_projetado);
       }
@@ -123,7 +123,7 @@ export function Metodo503020Card({ month, year, lancamentos }: Metodo503020CardP
     const gastosPorGrupo: Record<string, number> = { necessidade: 0, desejo: 0, poupanca: 0 };
     lancamentos.forEach((l) => {
       if (l.tipo === 'despesa') {
-        const grupo = l.categorias?.grupo_50_30_20 || 'desejo';
+        const grupo = l.categorias?.grupo_50_30_20 || 'sem_classificacao';
         if (gastosPorGrupo[grupo] !== undefined) {
           gastosPorGrupo[grupo] += Number(l.valor);
         }
@@ -152,6 +152,7 @@ export function Metodo503020Card({ month, year, lancamentos }: Metodo503020CardP
     return { grupos, baseRenda, temDados };
   }, [lancamentos, config, projecoes, categorias]);
 
+  const semClassificacao = lancamentos.filter(l => l.tipo === 'despesa' && !l.categorias?.grupo_50_30_20).reduce((sum,l)=>sum+Number(l.valor),0);
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', {
       style: 'currency',
@@ -185,6 +186,7 @@ export function Metodo503020Card({ month, year, lancamentos }: Metodo503020CardP
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
+          {semClassificacao > 0 && <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">Despesas sem classificação: {formatCurrency(semClassificacao)}. Classifique as categorias para completar a análise 50-30-20.</p>}
           {!temDados ? (
             <div className="flex flex-col items-center justify-center py-6 text-center">
               <p className="text-muted-foreground text-sm">

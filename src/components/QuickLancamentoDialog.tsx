@@ -139,6 +139,10 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
       return;
     }
 
+    if (parcelado && Math.round(Number(formData.valor)*100) < numeroParcelas) {
+      toast.error('O valor deve permitir pelo menos um centavo por parcela');
+      return;
+    }
     setSubmitting(true);
 
     const cartaoId = (gastoCartao || metodoPagamento === 'debito') ? cartaoSelecionado || null : null;
@@ -148,7 +152,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
     try {
       if (parcelado && tipo === 'despesa') {
         // Criar lançamentos parcelados
-        const valorParcela = valorTotal / numeroParcelas;
+        const centavos = Math.round(valorTotal * 100);
         const dataBase = parseLocalDate(formData.data);
         const descricaoBase = formData.descricao || '';
         
@@ -158,7 +162,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
             usuario_id: user?.id,
             categoria_id: formData.categoria_id,
             tipo,
-            valor: Math.round(valorParcela * 100) / 100,
+            valor: (Math.floor(centavos / numeroParcelas) + (i < centavos % numeroParcelas ? 1 : 0)) / 100,
             data: format(dataLancamento, 'yyyy-MM-dd'),
             descricao: `${descricaoBase}${descricaoBase ? ' - ' : ''}Parcela ${i + 1}/${numeroParcelas}`.trim(),
             cartao_id: cartaoId,

@@ -71,7 +71,7 @@ export function Metodo503020Relatorio({ lancamentos, totalReceitas, config }: Me
 
     lancamentos.forEach((l) => {
       if (l.tipo === 'despesa') {
-        const grupo = l.categorias?.grupo_50_30_20 || 'desejo';
+        const grupo = l.categorias?.grupo_50_30_20 || 'sem_classificacao';
         const catNome = l.categorias?.nome || 'Sem categoria';
         const valor = Number(l.valor);
         
@@ -149,6 +149,7 @@ export function Metodo503020Relatorio({ lancamentos, totalReceitas, config }: Me
     }));
   }, [grupos]);
 
+  const semClassificacao = lancamentos.filter(l => l.tipo === 'despesa' && !l.categorias?.grupo_50_30_20).reduce((sum,l)=>sum+Number(l.valor),0);
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', {
       style: 'currency',
@@ -187,6 +188,7 @@ export function Metodo503020Relatorio({ lancamentos, totalReceitas, config }: Me
 
   return (
     <div className="space-y-6">
+      {semClassificacao > 0 && <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">Despesas sem classificação: {formatCurrency(semClassificacao)}. Classifique as categorias para completar a análise 50-30-20.</p>}
       <Card>
         <CardHeader>
           <CardTitle className="font-display flex items-center gap-2">

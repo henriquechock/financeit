@@ -7,6 +7,7 @@
 - Cartões: saldo inicial separado, fechamento limitado ao último dia do mês, cálculo por lançamentos e pagamentos históricos sem gravar totais derivados; parcelas futuras identificadas pelo sufixo existente. Recorrências futuras não são compras já realizadas fora do ciclo. Pagamentos futuros e acima do saldo exibido são rejeitados na interface.
 - Removidas escritas paralelas de saldo em lançamentos normais, rápidos e em massa; edição de recorrências passa a refletir no cálculo derivado. Não há transação de pagamento com validação de saldo no servidor ainda.
 - Paginação de lançamentos do dashboard, relatórios, orçamento e cartões; datas locais; atualização de telas por evento em vez de recarregar a página inteira. A paginação não cobre todas as consultas administrativas ou de categorias.
+- Método 50-30-20: gastos não classificados deixam de ser atribuídos a desejos; aviso com valor não classificado.
 - Obrigado: acesso anual, texto condicional à aprovação, link local. Nenhuma integração com webhook de pagamento criada.
 
 ## Preservação de dados / bloqueios para publicação
@@ -16,4 +17,4 @@ A migração de pagamentos_cartao existente está em drizzle/migrations; confirm
 - npm ci, npm run build, npx tsc --noEmit e lint; testar em banco de homologação (não executados nesta sessão).
 - Testar admin ativo, bloqueado, vencido, promoção/rebaixamento, login restaurado, RLS de leitura/escrita e chamada de IA sem token/com token vencido.
 - Conferir saldo inicial 100, compras 1000, pagamento 200, parcelas futuras 500: aberto 900 e comprometido 1400 se as compras estão no ciclo. Conferir fechamento 31 em fevereiro, virada do mês, compras futuras, estornos, pagamentos parciais, edição/exclusão de recorrências e 1200 lançamentos.
-- Revisão ainda necessária: categorias 50-30-20 sem classificação, consistência concorrente de pagamentos, paginação das demais tabelas e validação visual/fluxos de renovação.
+- Revisão ainda necessária: consistência concorrente de pagamentos, paginação das demais tabelas e validação visual/fluxos de renovação.

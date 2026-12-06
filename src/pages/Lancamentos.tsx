@@ -241,6 +241,10 @@ export default function Lancamentos() {
       return;
     }
 
+    if (parcelado && Math.round(Number(formData.valor)*100) < numeroParcelas) {
+      toast.error('O valor deve permitir pelo menos um centavo por parcela');
+      return;
+    }
     setSubmitting(true);
     const categoria = getSelectedCategoria();
     const cartaoId = (gastoCartao || metodoPagamento === 'debito') ? cartaoSelecionado || null : null;
@@ -274,7 +278,7 @@ export default function Lancamentos() {
     } else if (parcelado && tipoLancamento === 'despesa') {
       // Parcelado: divide o valor em N parcelas mensais
       const valorTotal = parseFloat(formData.valor);
-      const valorParc = valorTotal / numeroParcelas;
+      const centavos = Math.round(valorTotal * 100);
       const dataBase = parseLocalDate(formData.data);
       const descBase = formData.descricao || '';
 
@@ -282,7 +286,7 @@ export default function Lancamentos() {
         usuario_id: user?.id,
         categoria_id: formData.categoria_id,
         tipo: categoria?.tipo || 'despesa',
-        valor: Math.round(valorParc * 100) / 100,
+        valor: (Math.floor(centavos / numeroParcelas) + (i < centavos % numeroParcelas ? 1 : 0)) / 100,
         data: format(addMonths(dataBase, i), 'yyyy-MM-dd'),
         descricao: `${descBase}${descBase ? ' - ' : ''}Parcela ${i + 1}/${numeroParcelas}`.trim(),
         cartao_id: cartaoId,

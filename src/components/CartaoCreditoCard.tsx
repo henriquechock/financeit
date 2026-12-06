@@ -203,7 +203,7 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
   const diasRestantes = calcularDiasRestantes(dataFechamento);
   const limiteDisponivel = calcularLimiteDisponivel(Number(cartao.limite_total), Number(cartao.limite_comprometido ?? cartao.valor_gasto_fatura));
   const gastoDiarioPermitido = calcularGastoDiario(limiteDisponivel, diasRestantes);
-  const percentualUsado = (Number(cartao.limite_comprometido ?? cartao.valor_gasto_fatura) / Number(cartao.limite_total)) * 100;
+  const percentualUsado = Number(cartao.limite_total) > 0 ? (Number(cartao.limite_comprometido ?? cartao.valor_gasto_fatura) / Number(cartao.limite_total)) * 100 : 0;
   // Calcular gastos de hoje usando os lançamentos vinculados ao cartão
   const gastosDia = gastosHojeCartao > 0 ? gastosHojeCartao : gastosHoje;
   const alertStatus = getAlertStatus(gastosDia, gastoDiarioPermitido);
@@ -233,6 +233,7 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
+          {cartao.saldo_inicial == null && <p className="text-xs text-amber-600">Confira o saldo inicial deste cartão antigo na edição.</p>}
           {/* Limite e Uso */}
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
@@ -312,7 +313,7 @@ export function CartaoCreditoCard({ gastosHoje = 0 }: CartaoCreditoCardProps) {
 
       <PagarFaturaDialog
         cartao={cartao}
-        valorEmAberto={Number(cartao.limite_comprometido ?? cartao.valor_gasto_fatura)}
+        valorEmAberto={Number(cartao.valor_gasto_fatura)}
         open={pagarDialogOpen}
         onOpenChange={setPagarDialogOpen}
         onSuccess={fetchCartoes}
