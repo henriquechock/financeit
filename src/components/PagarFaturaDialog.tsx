@@ -44,10 +44,11 @@ export function PagarFaturaDialog({ cartao, valorEmAberto, open, onOpenChange, o
   const handleSubmit = async () => {
     if (!cartao || !user) return;
     const valorNum = parseFloat(valor.replace(/\./g, '').replace(',', '.'));
-    if (!valorNum || valorNum <= 0) {
+    if (!Number.isFinite(valorNum) || valorNum <= 0 || !data || data > format(new Date(), 'yyyy-MM-dd')) {
       toast.error('Informe um valor válido');
       return;
     }
+    if (valorNum > valorEmAberto) { toast.error('O pagamento excede o saldo em aberto'); return; }
     setSalvando(true);
     const { error } = await supabase.from('pagamentos_cartao').insert({
       usuario_id: user.id,

@@ -97,6 +97,12 @@ export default function Orcamento() {
     }
   }, [user, mes, ano]);
 
+  useEffect(() => {
+    const refresh = () => { if (user) void fetchData(); };
+    window.addEventListener('financeit:refresh', refresh);
+    return () => window.removeEventListener('financeit:refresh', refresh);
+  }, [user, mes, ano]);
+
   const fetchData = async () => {
     setLoading(true);
     

@@ -78,6 +78,12 @@ export default function Relatorios() {
     }
   }, [user, selectedMonth, selectedYear]);
 
+  useEffect(() => {
+    const refresh = () => { if (user) void fetchLancamentos(); };
+    window.addEventListener('financeit:refresh', refresh);
+    return () => window.removeEventListener('financeit:refresh', refresh);
+  }, [user, selectedMonth, selectedYear]);
+
   const fetchLancamentos = async () => {
     setLoading(true);
     const startDate = new Date(parseInt(selectedYear), parseInt(selectedMonth) - 1, 1);

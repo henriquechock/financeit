@@ -25,6 +25,7 @@ export type Database = {
           nome: string
           updated_at: string
           usuario_id: string
+          saldo_inicial: number | null
           valor_gasto_fatura: number
         }
         Insert: {
@@ -37,6 +38,7 @@ export type Database = {
           nome: string
           updated_at?: string
           usuario_id: string
+          saldo_inicial?: number | null
           valor_gasto_fatura?: number
         }
         Update: {
@@ -49,6 +51,7 @@ export type Database = {
           nome?: string
           updated_at?: string
           usuario_id?: string
+          saldo_inicial?: number | null
           valor_gasto_fatura?: number
         }
         Relationships: []

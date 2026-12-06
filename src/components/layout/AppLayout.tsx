@@ -53,8 +53,7 @@ export function AppLayout({ children, requireAdmin = false }: AppLayoutProps) {
   };
 
   const handleSuccess = () => {
-    // Reload page to refresh data
-    window.location.reload();
+    window.dispatchEvent(new Event('financeit:refresh'));
   };
 
   // Only show FAB on non-admin pages

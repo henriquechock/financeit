@@ -119,7 +119,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
     }
 
     const valorTotal = parseFloat(formData.valor);
-    if (!formData.valor || valorTotal <= 0) {
+    if (!formData.valor || !Number.isFinite(valorTotal) || valorTotal <= 0) {
       toast.error('Informe um valor válido');
       return;
     }
@@ -134,7 +134,7 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
       return;
     }
 
-    if ((gastoCartao || metodoPagamento === 'debito') && cartoes.length > 0 && !cartaoSelecionado) {
+    if (gastoCartao && !cartaoSelecionado) {
       toast.error('Selecione um cartão');
       return;
     }
@@ -179,17 +179,6 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
 
         if (error) throw error;
 
-        // Atualizar valor gasto no cartão (soma das parcelas que entram na fatura atual)
-        if (gastoCartao && cartaoId) {
-          const cartao = cartoes.find(c => c.id === cartaoId);
-          if (cartao) {
-            // Apenas a primeira parcela entra na fatura atual
-            await supabase
-              .from('cartoes_credito')
-              .update({ valor_gasto_fatura: Number(cartao.valor_gasto_fatura) + valorParcela })
-              .eq('id', cartaoId);
-          }
-        }
 
         toast.success(`${numeroParcelas} parcelas criadas com sucesso!`);
       } else if (despesaFixa && tipo === 'despesa') {
@@ -219,16 +208,6 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
 
         if (error) throw error;
 
-        // Atualizar valor gasto no cartão (apenas a primeira parcela do mês atual)
-        if (gastoCartao && cartaoId) {
-          const cartao = cartoes.find(c => c.id === cartaoId);
-          if (cartao) {
-            await supabase
-              .from('cartoes_credito')
-              .update({ valor_gasto_fatura: Number(cartao.valor_gasto_fatura) + valorTotal })
-              .eq('id', cartaoId);
-          }
-        }
 
         toast.success(`Despesa fixa criada para ${mesesFixo} meses!`);
       } else {
@@ -248,16 +227,6 @@ export function QuickLancamentoDialog({ open, onOpenChange, tipo, onSuccess }: Q
 
         if (error) throw error;
 
-        // Atualizar valor gasto no cartão
-        if (gastoCartao && cartaoId) {
-          const cartao = cartoes.find(c => c.id === cartaoId);
-          if (cartao) {
-            await supabase
-              .from('cartoes_credito')
-              .update({ valor_gasto_fatura: Number(cartao.valor_gasto_fatura) + valorTotal })
-              .eq('id', cartaoId);
-          }
-        }
 
         toast.success(`${tipo === 'receita' ? 'Receita' : 'Despesa'} criada!`);
       }
