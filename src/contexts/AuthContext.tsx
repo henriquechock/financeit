@@ -11,6 +11,7 @@ interface Profile {
   tipo: 'admin' | 'user';
   status: string;
   criado_em: string;
+  data_vencimento: string | null;
 }
 
 interface AuthContextType {
@@ -106,9 +107,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (data.user) {
       const profileData = await fetchProfile(data.user.id);
-      if (profileData?.status === 'bloqueado') {
+      if (!profileData || profileData.status !== 'ativo' || (profileData.tipo !== 'admin' && (!profileData.data_vencimento || Date.parse(profileData.data_vencimento) <= Date.now()))) {
         await supabase.auth.signOut();
-        return { error: new Error('Sua conta está bloqueada. Entre em contato com o administrador.') };
+        return { error: new Error('Seu acesso está bloqueado ou vencido. Entre em contato com o administrador.') };
       }
     }
 
@@ -135,7 +136,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfile(null);
   };
 
-  const isAdmin = profile?.tipo === 'admin';
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    const verify = async () => {
+      const current = await fetchProfile(user.id);
+      if (cancelled) return;
+      setProfile(current);
+      if (!current || current.status !== 'ativo' || (current.tipo !== 'admin' && (!current.data_vencimento || Date.parse(current.data_vencimento) <= Date.now()))) {
+        await supabase.auth.signOut();
+      }
+    };
+    const interval = window.setInterval(verify, 30000);
+    window.addEventListener('focus', verify);
+    return () => { cancelled = true; window.clearInterval(interval); window.removeEventListener('focus', verify); };
+  }, [user?.id]);
+
+  const isAdmin = profile?.tipo === 'admin' && profile.status === 'ativo';
 
   return (
     <AuthContext.Provider

@@ -1,3 +1,4 @@
+import { fetchAllPages, localDate } from "@/lib/pagination";
 import { useState, useEffect, useMemo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
@@ -82,13 +83,13 @@ export default function Relatorios() {
     const startDate = new Date(parseInt(selectedYear), parseInt(selectedMonth) - 1, 1);
     const endDate = new Date(parseInt(selectedYear), parseInt(selectedMonth), 0);
 
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllPages((from, to) => supabase
       .from('lancamentos')
       .select('*, categorias(nome, grupo_50_30_20), cartoes_credito(nome, cor)')
       .eq('usuario_id', user?.id)
-      .gte('data', startDate.toISOString().split('T')[0])
-      .lte('data', endDate.toISOString().split('T')[0])
-      .order('data', { ascending: false });
+      .gte('data', localDate(startDate))
+      .lte('data', localDate(endDate))
+      .order('data', { ascending: false }).order('id').range(from, to));
 
     if (!error && data) {
       setLancamentos(data as Lancamento[]);

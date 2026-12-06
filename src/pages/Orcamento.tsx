@@ -1,3 +1,4 @@
+import { fetchAllPages } from "@/lib/pagination";
 import { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -136,19 +137,19 @@ export default function Orcamento() {
           .from('categorias')
           .select('id, nome, tipo, natureza')
           .eq('usuario_id', user?.id),
-        supabase
+        fetchAllPages((from, to) => supabase
           .from('lancamentos')
           .select('categoria_id, valor, tipo')
           .eq('usuario_id', user?.id)
           .gte('data', `${ano}-${String(mes).padStart(2, '0')}-01`)
-          .lt('data', mes === 12 ? `${ano + 1}-01-01` : `${ano}-${String(mes + 1).padStart(2, '0')}-01`),
+          .lt('data', mes === 12 ? `${ano + 1}-01-01` : `${ano}-${String(mes + 1).padStart(2, '0')}-01`).order('id').range(from, to)),
         // Histórico de lançamentos (últimos 6 meses)
-        supabase
+        fetchAllPages((from, to) => supabase
           .from('lancamentos')
           .select('categoria_id, valor, tipo, data')
           .eq('usuario_id', user?.id)
           .gte('data', dataInicioStr)
-          .lte('data', dataFimStr)
+          .lte('data', dataFimStr).order('id').range(from, to))
       ]);
 
       setProjecoes(projecoesRes.data || []);
