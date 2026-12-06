@@ -156,3 +156,38 @@ Só depois da sua aprovação:
 5. Manter o Lovable Cloud intacto como plano de volta.
 
 Até lá, o Lovable Cloud segue como produção.
+
+## 8. Homologação criada em 06/12/2026
+
+| Item | Valor |
+|---|---|
+| Supabase (homologação) | projeto `financeit`, ref `mpvfbiogjkgxqyazgmsw`, PostgreSQL 17, região us-east-1 |
+| Site (homologação) | https://financeit-homologacao.vercel.app (projeto Vercel `financeit-homologacao`) |
+| Produção | Lovable Cloud `fmpzsehswnodnedohmvz`: sem nenhuma alteração |
+
+O que foi feito, via API de gerenciamento do Supabase (`scripts/homologacao/executar_api.py`):
+
+1. **Estrutura.** Foram aplicadas as 15 migrações do GitHub e a migração do Drizzle. A estrutura foi comparada com o
+   backup e é idêntica: 64 colunas, 30 constraints, 14 índices, 32 políticas, 6 funções, 5 gatilhos e RLS ativo nas
+   9 tabelas.
+2. **Dados.** A carga foi feita numa única transação. As 11 tabelas conferem em contagem e hash de IDs, e a
+   integridade deu zero. Também foram conferidos, em relação ao backup:
+   - a soma dos lançamentos (R$ 202.286,11);
+   - o conteúdo completo de cada lançamento;
+   - os hashes de senha;
+   - os e-mails.
+3. **Migrações de 06/12.** Foram aplicadas só em homologação, porque o código atual da `main` já usa
+   `saldo_inicial`.
+4. **Auth.** Site URL e Redirect URLs apontam para o domínio da Vercel de homologação. O SMTP é o padrão do
+   Supabase, que só entrega e-mails a membros da organização. Por isso, nenhum cliente real recebe e-mail da
+   homologação.
+5. **Site.** A conta da Vercel está ligada ao GitHub `itsistemasfinanceiro-create`, que não acessa
+   `henriquechock/financeit`. Por isso, o site foi montado a partir de `origin/main`, com as variáveis do Supabase
+   de homologação, e enviado como arquivos estáticos. Conferido: o ref de produção não aparece no build. Novas
+   versões da `main` **não** são publicadas sozinhas: é preciso montar e enviar de novo, ou dar à Vercel acesso ao
+   repositório.
+
+Pendente:
+- Edge Function `classificar-categoria`, que depende de `LOVABLE_API_KEY`.
+- Conferência do `saldo_inicial` dos 7 cartões.
+- Teste manual de login e das telas.
