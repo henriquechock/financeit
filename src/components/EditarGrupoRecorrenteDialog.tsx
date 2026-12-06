@@ -105,7 +105,7 @@ export function EditarGrupoRecorrenteDialog({
       return;
     }
 
-    if (!formData.valor || parseFloat(formData.valor) <= 0) {
+    if (!formData.valor || !Number.isFinite(Number(formData.valor)) || Number(formData.valor) <= 0) {
       toast.error('Informe um valor válido');
       return;
     }

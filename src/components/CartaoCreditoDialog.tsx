@@ -15,7 +15,7 @@ import { CreditCard, Loader2 } from 'lucide-react';
 const cartaoSchema = z.object({
   nome: z.string().min(1, 'Nome é obrigatório'),
   limite_total: z.number().min(0, 'Limite deve ser positivo'),
-  dia_fechamento: z.number().min(1, 'Mínimo 1').max(31, 'Máximo 31'),
+  dia_fechamento: z.number().int().min(1, 'Mínimo 1').max(31, 'Máximo 31'),
   valor_gasto_fatura: z.number().min(0, 'Valor deve ser positivo'),
   cor: z.string(),
   ativo: z.boolean(),
@@ -32,6 +32,7 @@ interface CartaoCreditoDialogProps {
     limite_total: number;
     dia_fechamento: number;
     valor_gasto_fatura: number;
+    saldo_inicial?: number | null;
     cor: string | null;
     ativo: boolean;
   } | null;
@@ -71,7 +72,7 @@ export function CartaoCreditoDialog({ open, onOpenChange, cartao, onSuccess }: C
         nome: cartao.nome,
         limite_total: Number(cartao.limite_total),
         dia_fechamento: cartao.dia_fechamento,
-        valor_gasto_fatura: Number(cartao.valor_gasto_fatura),
+        valor_gasto_fatura: Number(cartao.saldo_inicial ?? 0),
         cor: cartao.cor || '#8B5CF6',
         ativo: cartao.ativo,
       });
@@ -99,7 +100,7 @@ export function CartaoCreditoDialog({ open, onOpenChange, cartao, onSuccess }: C
             nome: data.nome,
             limite_total: data.limite_total,
             dia_fechamento: data.dia_fechamento,
-            valor_gasto_fatura: data.valor_gasto_fatura,
+            saldo_inicial: data.valor_gasto_fatura,
             cor: data.cor,
             ativo: data.ativo,
           })
@@ -115,7 +116,7 @@ export function CartaoCreditoDialog({ open, onOpenChange, cartao, onSuccess }: C
             nome: data.nome,
             limite_total: data.limite_total,
             dia_fechamento: data.dia_fechamento,
-            valor_gasto_fatura: data.valor_gasto_fatura,
+            saldo_inicial: data.valor_gasto_fatura,
             cor: data.cor,
             ativo: data.ativo,
           });
@@ -192,7 +193,7 @@ export function CartaoCreditoDialog({ open, onOpenChange, cartao, onSuccess }: C
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="valor_gasto_fatura">Valor Já Gasto na Fatura Atual (R$)</Label>
+            <Label htmlFor="valor_gasto_fatura">Saldo inicial não registrado em lançamentos (R$)</Label>
             <Input
               id="valor_gasto_fatura"
               type="number"

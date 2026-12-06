@@ -15,7 +15,7 @@ interface AppLayoutProps {
 }
 
 export function AppLayout({ children, requireAdmin = false }: AppLayoutProps) {
-  const { user, profile, loading, isAdmin } = useAuth();
+  const { user, profile, loading, isAdmin, signOut } = useAuth();
   const isMobile = useIsMobile();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -34,6 +34,10 @@ export function AppLayout({ children, requireAdmin = false }: AppLayoutProps) {
     return <Navigate to="/auth" replace />;
   }
 
+  if (!profile || profile.status !== 'ativo' || (profile.tipo !== 'admin' && (!profile.data_vencimento || Date.parse(profile.data_vencimento) <= Date.now()))) {
+    return <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center"><h1 className="text-xl font-semibold">Acesso indisponível</h1><p>Seu acesso está bloqueado, vencido ou não foi possível verificar seu cadastro. Entre em contato com o suporte.</p><button className="underline" onClick={() => void signOut()}>Sair da conta</button></div>;
+  }
+
   if (requireAdmin && !isAdmin) {
     return <Navigate to="/dashboard" replace />;
   }
@@ -49,8 +53,7 @@ export function AppLayout({ children, requireAdmin = false }: AppLayoutProps) {
   };
 
   const handleSuccess = () => {
-    // Reload page to refresh data
-    window.location.reload();
+    window.dispatchEvent(new Event('financeit:refresh'));
   };
 
   // Only show FAB on non-admin pages

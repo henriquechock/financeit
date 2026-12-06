@@ -72,6 +72,7 @@ export function CartaoGastosDialog({ cartao, open, onOpenChange, onChanged }: Ca
         .eq('usuario_id', user?.id)
         .eq('cartao_id', cartao.id)
         .eq('tipo', 'despesa')
+        .eq('metodo_pagamento', 'credito')
         .gte('data', inicio)
         .lte('data', fim)
         .order('data', { ascending: false }),

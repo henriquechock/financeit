@@ -15,10 +15,10 @@ export default function Obrigado() {
           
           <div className="space-y-3">
             <h1 className="font-display text-3xl font-bold text-foreground">
-              Obrigado pela sua compra!
+              Finalize seu acesso
             </h1>
             <p className="text-muted-foreground text-lg">
-              Sua compra foi realizada com sucesso. Agora você tem acesso vitalício ao FinanceIT.
+              Se seu pagamento foi aprovado, siga as instruções para acessar o FinanceIT pelo período anual contratado.
             </p>
           </div>
 
@@ -31,7 +31,7 @@ export default function Obrigado() {
               className="w-full text-lg py-6"
               asChild
             >
-              <a href="https://financeit.lovable.app/auth" target="_blank" rel="noopener noreferrer">
+              <a href="/auth" target="_blank" rel="noopener noreferrer">
                 Cadastre aqui para usar
                 <ExternalLink className="ml-2 h-5 w-5" />
               </a>

@@ -1,3 +1,4 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.87.1";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
@@ -11,9 +12,17 @@ serve(async (req) => {
   }
 
   try {
+    const auth = req.headers.get("Authorization");
+    const deny = (status: number, error: string) => new Response(JSON.stringify({ error }), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    if (!auth?.startsWith("Bearer ")) return deny(401, "Autenticação obrigatória");
+    const client = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
+    const { data: { user }, error: authError } = await client.auth.getUser(auth.slice(7));
+    if (authError || !user) return deny(401, "Sessão inválida");
+    const { data: profile, error: profileError } = await client.from("profiles").select("status,tipo,data_vencimento").eq("id", user.id).single();
+    if (profileError || !profile || profile.status !== "ativo" || (profile.tipo !== "admin" && (!profile.data_vencimento || Date.parse(profile.data_vencimento) <= Date.now()))) return deny(403, "Acesso indisponível");
     const { nome } = await req.json();
     
-    if (!nome) {
+    if (typeof nome !== 'string' || !nome.trim() || nome.length > 160) {
       return new Response(
         JSON.stringify({ error: "Nome da categoria é obrigatório" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }

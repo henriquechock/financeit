@@ -1,3 +1,5 @@
+import { fetchAllPages, localDate } from "@/lib/pagination";
+import { closingDate, invoicePeriod, cardTotals } from "@/lib/cardFinance";
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -50,6 +52,8 @@ interface CartaoCredito {
   cor: string | null;
   ativo: boolean;
   criado_em: string;
+  saldo_inicial?: number | null;
+  limite_comprometido?: number;
   gastos_periodo?: number;
   pago_periodo?: number;
 }
@@ -83,6 +87,12 @@ export default function Cartoes() {
     }
   }, [user]);
 
+  useEffect(() => {
+    const refresh = () => { if (user) void fetchCartoes(); };
+    window.addEventListener('financeit:refresh', refresh);
+    return () => window.removeEventListener('financeit:refresh', refresh);
+  }, [user]);
+
   const fetchCartoes = async () => {
     setLoading(true);
     const { data, error } = await supabase
@@ -91,73 +101,30 @@ export default function Cartoes() {
       .eq('usuario_id', user?.id)
       .order('criado_em', { ascending: true });
 
-    if (!error && data) {
-      // Recalcula o gasto da fatura: despesas no crédito do período menos
-      // os pagamentos de fatura já registrados no mesmo período.
-      const corrigidos = await Promise.all(data.map(async (cartao) => {
-        const { inicio, fim } = periodoFaturaAtual(cartao.dia_fechamento);
-        const [{ data: lancs }, { data: pagos }] = await Promise.all([
-          supabase
-            .from('lancamentos')
-            .select('valor')
-            .eq('usuario_id', user?.id)
-            .eq('cartao_id', cartao.id)
-            .eq('tipo', 'despesa')
-            .eq('metodo_pagamento', 'credito')
-            .gte('data', inicio)
-            .lte('data', fim),
-          supabase
-            .from('pagamentos_cartao')
-            .select('valor')
-            .eq('usuario_id', user?.id)
-            .eq('cartao_id', cartao.id)
-            .gte('data', inicio)
-            .lte('data', fim),
+    try {
+      if (error) throw error;
+      const corrigidos = await Promise.all((data || []).map(async (cartao) => {
+        const hoje = localDate(new Date());
+        const { inicio, fim } = invoicePeriod(new Date(), cartao.dia_fechamento);
+        const [lancs, pagos] = await Promise.all([
+          fetchAllPages((from,to) => supabase.from('lancamentos').select('id,valor,data,descricao,grupo_recorrente_id').eq('usuario_id',user?.id).eq('cartao_id',cartao.id).eq('tipo','despesa').eq('metodo_pagamento','credito').order('id').range(from,to)),
+          fetchAllPages((from,to) => supabase.from('pagamentos_cartao').select('id,valor,data').eq('usuario_id',user?.id).eq('cartao_id',cartao.id).lte('data',hoje).order('id').range(from,to))
         ]);
-
-        const gastos = (lancs || []).reduce((sum, l) => sum + Number(l.valor), 0);
-        const pago = (pagos || []).reduce((sum, p) => sum + Number(p.valor), 0);
-        const gastoReal = Math.max(gastos - pago, 0);
-        if (Math.abs(gastoReal - Number(cartao.valor_gasto_fatura)) > 0.009) {
-          await supabase
-            .from('cartoes_credito')
-            .update({ valor_gasto_fatura: gastoReal })
-            .eq('id', cartao.id);
-        }
-        return { ...cartao, valor_gasto_fatura: gastoReal, gastos_periodo: gastos, pago_periodo: pago };
+        if (lancs.error || pagos.error) throw lancs.error || pagos.error;
+        const totals = cardTotals(lancs.data || [], pagos.data || [], hoje, fim, Number(cartao.saldo_inicial ?? 0));
+        const gastos = (lancs.data || []).filter(l=>l.data>=inicio && l.data<=fim).reduce((sum,l)=>sum+Number(l.valor),0);
+        const pago = (pagos.data || []).filter(p=>p.data>=inicio).reduce((sum,p)=>sum+Number(p.valor),0);
+        return {...cartao, valor_gasto_fatura: totals.open, limite_comprometido: totals.committed, gastos_periodo:gastos, pago_periodo:pago};
       }));
       setCartoes(corrigidos);
-    }
-    setLoading(false);
+    } catch (error) {
+      console.error(error);
+      setCartoes([]);
+      toast.error('Não foi possível calcular os cartões. Tente novamente.');
+    } finally { setLoading(false); }
   };
 
-
-  // Período da fatura atual: do dia após o último fechamento até o próximo fechamento
-  const periodoFaturaAtual = (diaFechamento: number): { inicio: string; fim: string } => {
-    const hoje = new Date();
-    const diaAtual = hoje.getDate();
-    let inicioDate: Date;
-    let fimDate: Date;
-    if (diaAtual > diaFechamento) {
-      inicioDate = setDate(hoje, diaFechamento + 1);
-      fimDate = setDate(addMonths(hoje, 1), diaFechamento);
-    } else {
-      inicioDate = setDate(addMonths(hoje, -1), diaFechamento + 1);
-      fimDate = setDate(hoje, diaFechamento);
-    }
-    return { inicio: format(inicioDate, 'yyyy-MM-dd'), fim: format(fimDate, 'yyyy-MM-dd') };
-  };
-
-  const calcularDataFechamento = (diaFechamento: number): Date => {
-    const hoje = new Date();
-    const diaAtual = hoje.getDate();
-    
-    if (diaAtual > diaFechamento) {
-      return setDate(addMonths(hoje, 1), diaFechamento);
-    } else {
-      return setDate(hoje, diaFechamento);
-    }
-  };
+  const calcularDataFechamento = (dia: number) => closingDate(new Date(), dia);
 
   const calcularDiasRestantes = (dataFechamento: Date): number => {
     const hoje = new Date();
@@ -231,8 +198,8 @@ export default function Cartoes() {
   // Estatísticas gerais
   const stats = {
     totalLimite: cartoes.filter(c => c.ativo).reduce((acc, c) => acc + Number(c.limite_total), 0),
-    totalGasto: cartoes.filter(c => c.ativo).reduce((acc, c) => acc + Number(c.valor_gasto_fatura), 0),
-    totalDisponivel: cartoes.filter(c => c.ativo).reduce((acc, c) => acc + Math.max(Number(c.limite_total) - Number(c.valor_gasto_fatura), 0), 0),
+    totalGasto: cartoes.filter(c => c.ativo).reduce((acc, c) => acc + Number(c.limite_comprometido ?? c.valor_gasto_fatura), 0),
+    totalDisponivel: cartoes.filter(c => c.ativo).reduce((acc, c) => acc + Math.max(Number(c.limite_total) - Number(c.limite_comprometido ?? c.valor_gasto_fatura), 0), 0),
     cartoesAtivos: cartoes.filter(c => c.ativo).length,
   };
 
@@ -350,10 +317,10 @@ export default function Cartoes() {
               const diasRestantes = calcularDiasRestantes(dataFechamento);
               const limiteDisponivel = calcularLimiteDisponivel(
                 Number(cartao.limite_total),
-                Number(cartao.valor_gasto_fatura)
+                Number(cartao.limite_comprometido ?? cartao.valor_gasto_fatura)
               );
               const gastoDiarioPermitido = calcularGastoDiario(limiteDisponivel, diasRestantes);
-              const percentualUsado = (Number(cartao.valor_gasto_fatura) / Number(cartao.limite_total)) * 100;
+              const percentualUsado = Number(cartao.limite_total) > 0 ? (Number(cartao.limite_comprometido ?? cartao.valor_gasto_fatura) / Number(cartao.limite_total)) * 100 : 0;
 
               return (
                 <Card 
@@ -407,6 +374,7 @@ export default function Cartoes() {
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
+                    {cartao.saldo_inicial == null && <p className="text-xs text-amber-600">Cartão antigo: confira o saldo inicial na edição antes de confiar no limite calculado.</p>}
                     {/* Limite e Uso */}
                     <div className="space-y-2">
                       <div className="flex justify-between text-sm">
@@ -423,7 +391,7 @@ export default function Cartoes() {
                         } as React.CSSProperties}
                       />
                       <div className="flex justify-between text-xs text-muted-foreground">
-                        <span>{formatCurrency(Number(cartao.valor_gasto_fatura))}</span>
+                        <span>{formatCurrency(Number(cartao.limite_comprometido ?? cartao.valor_gasto_fatura))}</span>
                         <span>{formatCurrency(Number(cartao.limite_total))}</span>
                       </div>
                     </div>
@@ -442,12 +410,13 @@ export default function Cartoes() {
                       <div className="flex items-center justify-between text-sm">
                         <span className="text-muted-foreground">Disponível</span>
                         <span className="font-medium text-income">
-                          {formatCurrency(Math.max(Number(cartao.limite_total) - Number(cartao.valor_gasto_fatura), 0))}
+                          {formatCurrency(Math.max(Number(cartao.limite_total) - Number(cartao.limite_comprometido ?? cartao.valor_gasto_fatura), 0))}
                         </span>
                       </div>
+                      <div className="flex justify-between text-sm"><span className="text-muted-foreground">Em aberto até fechamento</span><span>{formatCurrency(cartao.valor_gasto_fatura)}</span></div>
                       {Number(cartao.pago_periodo || 0) > 0 && (
                         <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Pago na fatura</span>
+                          <span className="text-muted-foreground">Pago no ciclo</span>
                           <span className="font-medium text-income">
                             {formatCurrency(Number(cartao.pago_periodo))}
                           </span>

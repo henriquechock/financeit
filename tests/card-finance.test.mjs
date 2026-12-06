@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {cardTotals, invoicePeriod} from '../.financeit-test/cardFinance.js';
+import {fetchAllPages} from '../.financeit-test/pagination.js';
+test('fechamento no último dia de fevereiro',()=>assert.deepEqual(invoicePeriod(new Date(2026,1,15),31),{inicio:'2026-02-01',fim:'2026-02-28'}));
+test('virada do ciclo após fechamento',()=>assert.deepEqual(invoicePeriod(new Date(2026,11,11),10),{inicio:'2026-12-11',fim:'2027-01-10'}));
+test('saldo anterior, pagamento e parcelas futuras',()=>assert.deepEqual(cardTotals([{valor:1000,data:'2026-11-01'},{valor:500,data:'2027-01-01',descricao:'Compra - Parcela 2/2'}],[{valor:200,data:'2026-12-01'}],'2026-12-05','2026-12-10',100),{open:900,committed:1400}));
+test('recorrência futura não compromete limite fora do ciclo',()=>assert.deepEqual(cardTotals([{valor:50,data:'2027-01-01',grupo_recorrente_id:'g'}],[],'2026-12-05','2026-12-10',0),{open:0,committed:0}));
+test('pagamento futuro não libera limite',()=>assert.deepEqual(cardTotals([{valor:100,data:'2026-12-01'}],[{valor:100,data:'2026-12-06'}],'2026-12-05','2026-12-10',0),{open:100,committed:100}));
+test('paginação de 1200 registros',async()=>{const rows=Array.from({length:1200},(_,i)=>i);const result=await fetchAllPages(async(a,b)=>({data:rows.slice(a,b+1),error:null}));assert.deepEqual(result.data,rows)});
+test('erro na segunda página não entrega total parcial',async()=>{const result=await fetchAllPages(async(a)=>a===0?{data:Array(500).fill(1),error:null}:{data:null,error:'falha'});assert.equal(result.data,null);assert.equal(result.error,'falha')});

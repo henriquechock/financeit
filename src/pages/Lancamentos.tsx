@@ -1,3 +1,4 @@
+import { fetchAllPages, localDate } from "@/lib/pagination";
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -168,18 +169,24 @@ export default function Lancamentos() {
     }
   }, [user, selectedMonth, selectedYear]);
 
+  useEffect(() => {
+    const refresh = () => { if (user) void fetchLancamentos(); };
+    window.addEventListener('financeit:refresh', refresh);
+    return () => window.removeEventListener('financeit:refresh', refresh);
+  }, [user, selectedMonth, selectedYear]);
+
   const fetchLancamentos = async () => {
     setLoading(true);
     const startDate = new Date(parseInt(selectedYear), parseInt(selectedMonth) - 1, 1);
     const endDate = new Date(parseInt(selectedYear), parseInt(selectedMonth), 0);
 
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllPages((from, to) => supabase
       .from('lancamentos')
       .select('*, categorias(nome, natureza), cartoes_credito(nome, cor)')
       .eq('usuario_id', user?.id)
-      .gte('data', startDate.toISOString().split('T')[0])
-      .lte('data', endDate.toISOString().split('T')[0])
-      .order('data', { ascending: false });
+      .gte('data', localDate(startDate))
+      .lte('data', localDate(endDate))
+      .order('data', { ascending: false }).order('id').range(from, to));
 
     if (!error && data) {
       setLancamentos(data as Lancamento[]);
@@ -224,16 +231,20 @@ export default function Lancamentos() {
       return;
     }
 
-    if (!formData.valor || parseFloat(formData.valor) <= 0) {
+    if (!formData.valor || !Number.isFinite(Number(formData.valor)) || Number(formData.valor) <= 0) {
       toast.error('Informe um valor válido');
       return;
     }
 
-    if ((gastoCartao || metodoPagamento === 'debito') && cartoes.length > 0 && !cartaoSelecionado) {
+    if (gastoCartao && !cartaoSelecionado) {
       toast.error('Selecione um cartão');
       return;
     }
 
+    if (parcelado && Math.round(Number(formData.valor)*100) < numeroParcelas) {
+      toast.error('O valor deve permitir pelo menos um centavo por parcela');
+      return;
+    }
     setSubmitting(true);
     const categoria = getSelectedCategoria();
     const cartaoId = (gastoCartao || metodoPagamento === 'debito') ? cartaoSelecionado || null : null;
@@ -251,33 +262,6 @@ export default function Lancamentos() {
     };
 
     if (editingLancamento) {
-      // Verificar se mudou o cartão ou valor para ajustar os saldos
-      const valorAntigo = editingLancamento.valor;
-      const cartaoAntigo = editingLancamento.cartao_id;
-      const eraCredito = editingLancamento.metodo_pagamento === 'credito';
-      const valorNovo = parseFloat(formData.valor);
-
-      // Fatura só é afetada por gastos no crédito
-      if (eraCredito && cartaoAntigo) {
-        const cartao = cartoes.find(c => c.id === cartaoAntigo);
-        if (cartao) {
-          await supabase
-            .from('cartoes_credito')
-            .update({ valor_gasto_fatura: Math.max(0, Number(cartao.valor_gasto_fatura) - valorAntigo) })
-            .eq('id', cartaoAntigo);
-        }
-      }
-
-      if (gastoCartao && cartaoId) {
-        const cartao = cartoes.find(c => c.id === cartaoId);
-        if (cartao) {
-          await supabase
-            .from('cartoes_credito')
-            .update({ valor_gasto_fatura: Number(cartao.valor_gasto_fatura) + valorNovo })
-            .eq('id', cartaoId);
-        }
-      }
-
       const { error } = await supabase
         .from('lancamentos')
         .update(lancamentoData)
@@ -294,7 +278,7 @@ export default function Lancamentos() {
     } else if (parcelado && tipoLancamento === 'despesa') {
       // Parcelado: divide o valor em N parcelas mensais
       const valorTotal = parseFloat(formData.valor);
-      const valorParc = valorTotal / numeroParcelas;
+      const centavos = Math.round(valorTotal * 100);
       const dataBase = parseLocalDate(formData.data);
       const descBase = formData.descricao || '';
 
@@ -302,7 +286,7 @@ export default function Lancamentos() {
         usuario_id: user?.id,
         categoria_id: formData.categoria_id,
         tipo: categoria?.tipo || 'despesa',
-        valor: Math.round(valorParc * 100) / 100,
+        valor: (Math.floor(centavos / numeroParcelas) + (i < centavos % numeroParcelas ? 1 : 0)) / 100,
         data: format(addMonths(dataBase, i), 'yyyy-MM-dd'),
         descricao: `${descBase}${descBase ? ' - ' : ''}Parcela ${i + 1}/${numeroParcelas}`.trim(),
         cartao_id: cartaoId,
@@ -316,15 +300,6 @@ export default function Lancamentos() {
       if (error) {
         toast.error('Erro ao criar parcelas');
       } else {
-        if (gastoCartao && cartaoId) {
-          const cartao = cartoes.find(c => c.id === cartaoId);
-          if (cartao) {
-            await supabase
-              .from('cartoes_credito')
-              .update({ valor_gasto_fatura: Number(cartao.valor_gasto_fatura) + valorParc })
-              .eq('id', cartaoId);
-          }
-        }
         toast.success(`${numeroParcelas} parcelas criadas!`);
         setDialogOpen(false);
         fetchLancamentos();
@@ -353,15 +328,6 @@ export default function Lancamentos() {
       if (error) {
         toast.error('Erro ao criar lançamentos recorrentes');
       } else {
-        if (gastoCartao && cartaoId) {
-          const cartao = cartoes.find(c => c.id === cartaoId);
-          if (cartao) {
-            await supabase
-              .from('cartoes_credito')
-              .update({ valor_gasto_fatura: Number(cartao.valor_gasto_fatura) + valorNum })
-              .eq('id', cartaoId);
-          }
-        }
         toast.success(`${mesesFixo} lançamentos recorrentes criados!`);
         setDialogOpen(false);
         fetchLancamentos();
@@ -375,16 +341,6 @@ export default function Lancamentos() {
       if (error) {
         toast.error('Erro ao criar lançamento');
       } else {
-        // Atualizar valor gasto na fatura (apenas crédito)
-        if (gastoCartao && cartaoId) {
-          const cartao = cartoes.find(c => c.id === cartaoId);
-          if (cartao) {
-            await supabase
-              .from('cartoes_credito')
-              .update({ valor_gasto_fatura: Number(cartao.valor_gasto_fatura) + parseFloat(formData.valor) })
-              .eq('id', cartaoId);
-          }
-        }
         toast.success('Lançamento criado!');
         setDialogOpen(false);
         fetchLancamentos();
@@ -415,18 +371,6 @@ export default function Lancamentos() {
   };
 
   const handleDelete = async (id: string) => {
-    // Buscar lançamento para decrementar valor do cartão se necessário
-    const lancamento = lancamentos.find(l => l.id === id);
-    if (lancamento?.cartao_id) {
-      const cartao = cartoes.find(c => c.id === lancamento.cartao_id);
-      if (cartao) {
-        await supabase
-          .from('cartoes_credito')
-          .update({ valor_gasto_fatura: Math.max(0, Number(cartao.valor_gasto_fatura) - Number(lancamento.valor)) })
-          .eq('id', lancamento.cartao_id);
-      }
-    }
-
     const { error } = await supabase.from('lancamentos').delete().eq('id', id);
 
     if (error) {
@@ -566,39 +510,6 @@ export default function Lancamentos() {
         metodo_pagamento: bulkMetodo,
         cartao_id: bulkMetodo === 'credito' ? bulkCartao : null
       };
-
-      // Buscar lançamentos selecionados para ajustar cartões
-      const lancamentosSelecionados = lancamentos.filter(l => selecionados.includes(l.id));
-
-      // Decrementar valores dos cartões antigos
-      const cartoesAntigos: Record<string, number> = {};
-      for (const lanc of lancamentosSelecionados) {
-        if (lanc.cartao_id) {
-          cartoesAntigos[lanc.cartao_id] = (cartoesAntigos[lanc.cartao_id] || 0) + Number(lanc.valor);
-        }
-      }
-
-      for (const [cartaoId, valorTotal] of Object.entries(cartoesAntigos)) {
-        const cartao = cartoes.find(c => c.id === cartaoId);
-        if (cartao) {
-          await supabase
-            .from('cartoes_credito')
-            .update({ valor_gasto_fatura: Math.max(0, Number(cartao.valor_gasto_fatura) - valorTotal) })
-            .eq('id', cartaoId);
-        }
-      }
-
-      // Se o novo método é crédito, incrementar valor no novo cartão
-      if (bulkMetodo === 'credito' && bulkCartao) {
-        const valorTotalNovo = lancamentosSelecionados.reduce((sum, l) => sum + Number(l.valor), 0);
-        const cartaoNovo = cartoes.find(c => c.id === bulkCartao);
-        if (cartaoNovo) {
-          await supabase
-            .from('cartoes_credito')
-            .update({ valor_gasto_fatura: Number(cartaoNovo.valor_gasto_fatura) + valorTotalNovo })
-            .eq('id', bulkCartao);
-        }
-      }
 
       // Atualizar todos os lançamentos
       const { error } = await supabase

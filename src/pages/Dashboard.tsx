@@ -1,3 +1,4 @@
+import { fetchAllPages, localDate } from "@/lib/pagination";
 import { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -68,18 +69,24 @@ export default function Dashboard() {
     }
   }, [user, selectedMonth, selectedYear]);
 
+  useEffect(() => {
+    const refresh = () => { if (user) void fetchLancamentos(); };
+    window.addEventListener('financeit:refresh', refresh);
+    return () => window.removeEventListener('financeit:refresh', refresh);
+  }, [user, selectedMonth, selectedYear]);
+
   const fetchLancamentos = async () => {
     setLoading(true);
     const startDate = new Date(parseInt(selectedYear), parseInt(selectedMonth) - 1, 1);
     const endDate = new Date(parseInt(selectedYear), parseInt(selectedMonth), 0);
 
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllPages((from, to) => supabase
       .from('lancamentos')
       .select('*, categorias(nome, natureza, grupo_50_30_20)')
       .eq('usuario_id', user?.id)
-      .gte('data', startDate.toISOString().split('T')[0])
-      .lte('data', endDate.toISOString().split('T')[0])
-      .order('data', { ascending: false });
+      .gte('data', localDate(startDate))
+      .lte('data', localDate(endDate))
+      .order('data', { ascending: false }).order('id').range(from, to));
 
     if (!error && data) {
       setLancamentos(data as Lancamento[]);
@@ -105,7 +112,7 @@ export default function Dashboard() {
       .reduce((acc, l) => acc + Number(l.valor), 0);
 
     // Gastos de hoje para o cartão de crédito
-    const hoje = new Date().toISOString().split('T')[0];
+    const hoje = localDate(new Date());
     const gastosHoje = lancamentos
       .filter((l) => l.tipo === 'despesa' && l.data === hoje)
       .reduce((acc, l) => acc + Number(l.valor), 0);
