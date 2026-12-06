@@ -1,0 +1,28 @@
+name: FinanceIT validation
+on:
+  push:
+    branches: ['fix/auditoria-financeit']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Testes financeiros
+        run: |
+          npx tsc src/lib/cardFinance.ts src/lib/pagination.ts --outDir .financeit-test --target ES2022 --module commonjs --skipLibCheck
+          echo '{"type":"commonjs"}' > .financeit-test/package.json
+          node --test tests/card-finance.test.mjs
+      - name: Verificação TypeScript
+        run: npx tsc --noEmit -p tsconfig.app.json
+      - name: Compilação
+        run: npm run build
