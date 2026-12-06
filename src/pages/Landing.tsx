@@ -11,10 +11,8 @@ import {
   Shield,
   Clock,
   TrendingUp,
-  Star,
   ArrowRight,
   MessageCircle,
-  Timer,
   Lock,
   ShieldCheck,
   CreditCard,
@@ -30,76 +28,8 @@ import {
   ShoppingBag,
   PiggyBank
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { AnimatedSection } from "@/hooks/useScrollAnimation";
-
-const CountdownTimer = () => {
-  const [timeLeft, setTimeLeft] = useState({ hours: 0, minutes: 0, seconds: 0 });
-
-  useEffect(() => {
-    const calculateTimeLeft = () => {
-      const now = new Date();
-      const endOfDay = new Date();
-      endOfDay.setHours(23, 59, 59, 999);
-      
-      const difference = endOfDay.getTime() - now.getTime();
-      
-      if (difference > 0) {
-        const hours = Math.floor(difference / (1000 * 60 * 60));
-        const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
-        const seconds = Math.floor((difference % (1000 * 60)) / 1000);
-        
-        setTimeLeft({ hours, minutes, seconds });
-      }
-    };
-
-    calculateTimeLeft();
-    const timer = setInterval(calculateTimeLeft, 1000);
-    
-    return () => clearInterval(timer);
-  }, []);
-
-  const formatNumber = (num: number) => num.toString().padStart(2, '0');
-
-  return (
-    <div className="inline-flex items-center gap-2 px-4 py-2 bg-destructive/10 border border-destructive/30 rounded-full text-destructive">
-      <Timer className="h-4 w-4 animate-pulse" />
-      <span className="text-sm font-medium">Oferta termina em</span>
-      <div className="flex items-center gap-1 font-mono font-bold">
-        <span className="bg-destructive text-destructive-foreground px-2 py-0.5 rounded">{formatNumber(timeLeft.hours)}</span>
-        <span>:</span>
-        <span className="bg-destructive text-destructive-foreground px-2 py-0.5 rounded">{formatNumber(timeLeft.minutes)}</span>
-        <span>:</span>
-        <span className="bg-destructive text-destructive-foreground px-2 py-0.5 rounded">{formatNumber(timeLeft.seconds)}</span>
-      </div>
-    </div>
-  );
-};
-
-const SocialProofBadge = () => {
-  // Generate random initial count between 42-68 on each page load
-  const [count, setCount] = useState(() => Math.floor(Math.random() * 27) + 42);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      // Randomly increment by 1-2 every 20-40 seconds to simulate real purchases
-      if (Math.random() > 0.5) {
-        setCount(prev => prev + Math.floor(Math.random() * 2) + 1);
-      }
-    }, 25000);
-    
-    return () => clearInterval(interval);
-  }, []);
-
-  return (
-    <div className="inline-flex items-center gap-2 px-4 py-2 bg-orange-500/10 border border-orange-500/30 rounded-full text-orange-600 dark:text-orange-400 animate-pulse">
-      <span className="text-lg">🔥</span>
-      <span className="text-sm font-medium">
-        <strong>{count}</strong> pessoas compraram nas últimas 24h
-      </span>
-    </div>
-  );
-};
 
 const Landing = () => {
   const [rendaInput, setRendaInput] = useState('');
@@ -112,7 +42,7 @@ const Landing = () => {
   };
 
   const handleCTA = () => {
-    window.open("https://app.validapay.com.br/pagamento/pl_1779292979525_rwq0ypneu", "_blank");
+    window.open("https://app.validapay.com.br/pagamento/pl_1779292979525_rwq0ypneu", "_blank", "noopener,noreferrer");
   };
 
   const features = [
@@ -186,7 +116,7 @@ const Landing = () => {
   ];
 
   const included = [
-    "Acesso vitalício ao sistema",
+    "Acesso ao sistema por 12 meses",
     "Dashboard com gráficos em tempo real",
     "Método 50-30-20 com IA integrada",
     "Gestão completa de cartões de crédito",
@@ -198,65 +128,78 @@ const Landing = () => {
     "Relatórios DRE profissionais",
     "Renda configurável (fixa ou variável)",
     "Acesso via celular (PWA)",
-    "Atualizações futuras gratuitas",
+    "Atualizações durante o período de acesso",
     "Suporte por e-mail"
   ];
 
   return (
     <div className="min-h-screen bg-background">
+      <header className="border-b border-slate-200 bg-white text-slate-900">
+        <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4" aria-label="Navegação principal">
+          <a href="/" className="flex items-center gap-2 font-bold tracking-tight text-lg">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white"><Wallet className="h-5 w-5" /></span>
+            FinanceApp
+          </a>
+          <div className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex">
+            <a href="#recursos" className="hover:text-blue-600">Recursos</a>
+            <a href="#demonstracao" className="hover:text-blue-600">Como funciona</a>
+            <a href="#planos" className="hover:text-blue-600">Preço</a>
+          </div>
+          <a href="/auth" className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold hover:bg-slate-50">Entrar</a>
+        </nav>
+      </header>
       {/* Hero Section */}
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-background to-financial-income/10" />
-        <div className="relative max-w-6xl mx-auto px-4 py-20 md:py-32">
-          <div className="text-center space-y-6">
-            <div className="flex flex-col items-center gap-3 mb-4">
-              <div className="inline-block px-4 py-2 bg-primary/10 rounded-full text-primary text-sm font-medium">
-                🚀 Preço de Lançamento - Por Tempo Limitado
-              </div>
-              <CountdownTimer />
-              <SocialProofBadge />
-            </div>
-            
-            <h1 className="text-4xl md:text-6xl font-bold text-foreground leading-tight">
-              Assuma o <span className="text-primary">Controle Total</span><br />
-              das Suas Finanças
+      <section className="relative overflow-hidden bg-[#f6f8fc] text-slate-900">
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-blue-100/60 via-transparent to-emerald-100/40" />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 md:py-24 lg:grid-cols-[1fr_1fr]">
+          <div className="min-w-0">
+            <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700"><span className="h-2 w-2 rounded-full bg-blue-600" /> Seu dinheiro, sob controle</span>
+            <h1 className="mt-6 text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
+              Organize seu dinheiro. <span className="text-blue-600">Viva com mais tranquilidade.</span>
             </h1>
-            
-            <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto">
-              O sistema mais simples e poderoso para organizar seu dinheiro e 
-              <span className="text-financial-income font-semibold"> sair do vermelho de vez</span>
-            </p>
-
-            <div className="flex flex-col items-center gap-4 pt-6">
-              <div className="flex items-baseline gap-2">
-                <span className="text-2xl text-muted-foreground line-through">R$ 397,00</span>
-                <span className="text-5xl md:text-6xl font-bold text-primary">R$ 97,00/ano</span>
-              </div>
-              <p className="text-muted-foreground">Pagamento anual • Acesso completo</p>
-              
-              <Button 
-                size="lg" 
-                onClick={handleCTA}
-                className="text-lg px-8 py-6 h-auto bg-primary hover:bg-primary/90 shadow-lg hover:shadow-xl transition-all duration-300 animate-pulse hover:animate-none"
-              >
-                QUERO ORGANIZAR MINHAS FINANÇAS
-                <ArrowRight className="ml-2 h-5 w-5" />
-              </Button>
-              
-              <p className="text-sm text-muted-foreground flex items-center gap-2">
-                <Shield className="h-4 w-4" />
-                7 dias de garantia incondicional
-              </p>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-600">Controle despesas, cartões e orçamento em um só lugar. Entenda para onde seu dinheiro vai e planeje o próximo mês com clareza.</p>
+            <div className="mt-7 flex flex-wrap items-end gap-3">
+              <span className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">R$ 97<span className="text-xl font-medium text-slate-500">/ano</span></span>
+              <span className="pb-1 text-sm text-slate-500">Equivale a R$ 8,08/mês</span>
             </div>
+            <p className="mt-2 text-sm text-slate-500">Pagamento anual • Acesso completo</p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <Button onClick={handleCTA} className="h-auto min-h-12 rounded-xl bg-blue-600 px-5 py-3 text-base font-semibold text-white shadow-lg shadow-blue-600/20 hover:bg-blue-700">Começar agora <ArrowRight className="ml-2 h-5 w-5" /></Button>
+              <a href="#demonstracao" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold hover:border-blue-400">Ver demonstração</a>
+            </div>
+            <p className="mt-5 flex flex-wrap items-center gap-2 text-sm text-slate-600"><ShieldCheck className="h-4 w-4 text-emerald-600" /> 7 dias de garantia <span className="text-slate-300">•</span> Acesso pelo celular</p>
+          </div>
+          <div className="min-w-0 rounded-[28px] bg-slate-900 p-3 shadow-2xl shadow-slate-900/20 sm:p-5">
+            <div className="rounded-2xl bg-white p-4 sm:p-6">
+              <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                <div><p className="text-xs font-medium text-slate-500">FinanceApp</p><p className="text-lg font-bold">Visão geral</p></div>
+                <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-medium text-slate-500">Dados ilustrativos</span>
+              </div>
+              <div className="mt-5 rounded-2xl bg-blue-600 p-5 text-white">
+                <p className="text-sm text-blue-100">Saldo disponível</p><p className="mt-1 text-3xl font-bold tracking-tight">R$ 2.450,00</p>
+                <div className="mt-4 flex items-center gap-2 text-xs text-blue-100"><TrendingUp className="h-4 w-4" /> Resumo do mês</div>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-slate-200 p-3"><p className="text-xs text-slate-500">Receitas</p><p className="mt-1 text-base font-bold text-emerald-700 sm:text-lg">R$ 5.000</p></div>
+                <div className="rounded-xl border border-slate-200 p-3"><p className="text-xs text-slate-500">Despesas</p><p className="mt-1 text-base font-bold text-slate-800 sm:text-lg">R$ 2.550</p></div>
+              </div>
+              <div className="mt-5 rounded-xl border border-slate-200 p-4">
+                <p className="text-sm font-semibold">Planejamento mensal</p>
+                <div className="mt-3 flex h-3 overflow-hidden rounded-full"><div className="w-1/2 bg-blue-600" /><div className="w-[30%] bg-violet-400" /><div className="w-1/5 bg-emerald-400" /></div>
+                <div className="mt-3 grid grid-cols-3 gap-1 text-[10px] text-slate-600 sm:text-xs"><span>50% Essenciais</span><span>30% Desejos</span><span>20% Poupança</span></div>
+              </div>
+            </div>
+            <p className="mt-3 text-center text-xs text-slate-400">Ilustração dos recursos de controle financeiro</p>
           </div>
         </div>
       </section>
 
+      <div id="demonstracao" className="scroll-mt-6" />
       {/* Video Demo Section */}
       <AnimatedSection className="py-16 md:py-24 bg-muted/30">
         <div className="max-w-4xl mx-auto px-4">
           <div className="text-center mb-8">
-            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-foreground mb-4">
               Veja o Sistema em Ação
             </h2>
             <p className="text-muted-foreground text-lg">
@@ -281,7 +224,7 @@ const Landing = () => {
       <AnimatedSection className="py-16 md:py-24">
         <div className="max-w-4xl mx-auto px-4">
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-foreground mb-4">
               Você se Identifica?
             </h2>
           </div>
@@ -318,12 +261,12 @@ const Landing = () => {
             <div className="inline-block px-4 py-2 bg-primary/10 rounded-full text-primary text-sm font-medium mb-4">
               ✨ Método Comprovado Mundialmente
             </div>
-            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-foreground mb-4">
               O Segredo dos Financeiramente Organizados
             </h2>
             <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
               O Método 50-30-20 é a fórmula mais simples e eficaz para 
-              distribuir sua renda e nunca mais ficar no vermelho
+              distribuir sua renda e acompanhar seus gastos
             </p>
           </div>
           
@@ -416,7 +359,7 @@ const Landing = () => {
             </div>
             
             {/* Resultados da divisão */}
-            <div className="grid grid-cols-3 gap-4 mb-6">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
               <div className="bg-blue-500/10 rounded-xl p-4 text-center border border-blue-500/20">
                 <div className="flex items-center justify-center gap-1 text-blue-500 mb-1">
                   <Home className="h-4 w-4" />
@@ -480,11 +423,12 @@ const Landing = () => {
         </div>
       </AnimatedSection>
 
+      <div id="recursos" className="scroll-mt-6" />
       {/* Features Section */}
       <AnimatedSection className="py-16 md:py-24 bg-muted/30">
         <div className="max-w-6xl mx-auto px-4">
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-foreground mb-4">
               Tudo que Você Precisa em Um Só Lugar
             </h2>
             <p className="text-muted-foreground text-lg">
@@ -494,7 +438,7 @@ const Landing = () => {
           
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {features.map((feature, index) => (
-              <Card key={index} className="border-border/50 hover:border-primary/50 transition-colors">
+              <Card key={index} className="rounded-2xl border-border/60 shadow-sm hover:-translate-y-1 hover:border-primary/40 hover:shadow-md transition-all">
                 <CardContent className="p-6">
                   <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-4">
                     <feature.icon className="h-6 w-6 text-primary" />
@@ -512,7 +456,7 @@ const Landing = () => {
       <AnimatedSection className="py-16 md:py-24">
         <div className="max-w-5xl mx-auto px-4">
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-foreground mb-4">
               Por Que Escolher o FinanceApp?
             </h2>
             <p className="text-muted-foreground text-lg">
@@ -562,7 +506,7 @@ const Landing = () => {
                   { feature: "Relatórios DRE", financeapp: true, planilhas: false, outros: false, contador: true },
                   { feature: "Orçamento com comparativos", financeapp: true, planilhas: false, outros: false, contador: true },
                   { feature: "Acesso no celular", financeapp: true, planilhas: false, outros: true, contador: false },
-                  { feature: "Pagamento único", financeapp: true, planilhas: true, outros: false, contador: false },
+                  { feature: "Pagamento anual", financeapp: true, planilhas: true, outros: false, contador: false },
                   { feature: "Sem mensalidades", financeapp: true, planilhas: true, outros: false, contador: false },
                   { feature: "Atualizações gratuitas", financeapp: true, planilhas: false, outros: false, contador: false },
                 ].map((row, index) => (
@@ -604,7 +548,7 @@ const Landing = () => {
           
           <div className="mt-8 text-center">
             <p className="text-muted-foreground mb-4">
-              O melhor custo-benefício do mercado: <strong className="text-primary">apenas R$ 97/ano</strong>
+              Acesso completo por <strong className="text-primary">apenas R$ 97/ano</strong>
             </p>
           </div>
         </div>
@@ -614,7 +558,7 @@ const Landing = () => {
       <AnimatedSection className="py-16 md:py-24">
         <div className="max-w-4xl mx-auto px-4">
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-foreground mb-4">
               Por Que Este Sistema é Diferente?
             </h2>
           </div>
@@ -641,54 +585,8 @@ const Landing = () => {
                 <Shield className="h-8 w-8 text-financial-expense" />
               </div>
               <h3 className="text-xl font-semibold">Dados Seguros</h3>
-              <p className="text-muted-foreground">Seus dados financeiros protegidos com criptografia de ponta.</p>
+              <p className="text-muted-foreground">Acesse suas informações financeiras pela sua conta.</p>
             </div>
-          </div>
-        </div>
-      </AnimatedSection>
-
-      {/* Social Proof Section */}
-      <AnimatedSection className="py-16 md:py-24 bg-muted/30">
-        <div className="max-w-6xl mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-              O Que Nossos Usuários Dizem
-            </h2>
-            <div className="flex items-center justify-center gap-1 mb-2">
-              {[...Array(5)].map((_, i) => (
-                <Star key={i} className="h-6 w-6 fill-yellow-400 text-yellow-400" />
-              ))}
-            </div>
-            <p className="text-muted-foreground">Mais de 500 pessoas já organizaram suas finanças</p>
-          </div>
-          
-          <div className="grid md:grid-cols-3 gap-6">
-            {[
-              {
-                name: "Maria S.",
-                text: "Finalmente consegui entender para onde ia meu dinheiro. Em 2 meses já consegui guardar mais do que em 1 ano!"
-              },
-              {
-                name: "João P.",
-                text: "Simples, direto e funciona. Não preciso ser contador para usar. Recomendo para todo mundo!"
-              },
-              {
-                name: "Ana C.",
-                text: "O relatório DRE me ajudou a ver meu negócio de uma forma que nunca tinha visto. Vale cada centavo!"
-              }
-            ].map((testimonial, index) => (
-              <Card key={index} className="border-border/50">
-                <CardContent className="p-6">
-                  <div className="flex items-center gap-1 mb-4">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                    ))}
-                  </div>
-                  <p className="text-foreground mb-4">"{testimonial.text}"</p>
-                  <p className="text-sm text-muted-foreground font-medium">— {testimonial.name}</p>
-                </CardContent>
-              </Card>
-            ))}
           </div>
         </div>
       </AnimatedSection>
@@ -721,7 +619,7 @@ const Landing = () => {
               <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center">
                 <Lock className="h-7 w-7 text-foreground" />
               </div>
-              <span className="text-xs text-muted-foreground font-medium">Pagamento<br />100% Seguro</span>
+              <span className="text-xs text-muted-foreground font-medium">Pagamento<br />Online</span>
             </div>
             <div className="flex flex-col items-center gap-2 text-center">
               <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center">
@@ -745,18 +643,19 @@ const Landing = () => {
         </div>
       </AnimatedSection>
 
+      <div id="planos" className="scroll-mt-6" />
       {/* Final CTA Section */}
-      <AnimatedSection className="py-16 md:py-24 bg-gradient-to-br from-primary/10 via-background to-financial-income/10">
+      <AnimatedSection className="py-16 md:py-24 bg-gradient-to-br from-primary/5 via-background to-financial-income/5">
         <div className="max-w-4xl mx-auto px-4">
           <Card className="border-2 border-primary/30 shadow-2xl">
             <CardContent className="p-8 md:p-12">
               <div className="text-center space-y-6">
-                <h2 className="text-3xl md:text-4xl font-bold text-foreground">
+                <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-foreground">
                   Comece Hoje Mesmo!
                 </h2>
                 
                 <p className="text-lg text-muted-foreground">
-                  Por menos que o preço de um almoço, você terá acesso vitalício ao sistema
+                  Tenha acesso completo ao sistema durante 12 meses
                 </p>
 
                 <div className="bg-muted/50 rounded-xl p-6 space-y-4">
@@ -772,16 +671,16 @@ const Landing = () => {
                 </div>
 
                 <div className="pt-4">
-                  <div className="flex items-baseline justify-center gap-2 mb-2">
-                    <span className="text-xl text-muted-foreground line-through">R$ 397,00</span>
-                    <span className="text-5xl font-bold text-primary">R$ 97,00/ano</span>
+                  <div className="flex flex-wrap items-baseline justify-center gap-2 mb-2">
+                    
+                    <span className="text-4xl sm:text-5xl font-bold tracking-tight text-primary">R$ 97,00/ano</span>
                   </div>
                   <p className="text-muted-foreground mb-6">Pagamento anual • Acesso completo</p>
                   
                   <Button 
                     size="lg" 
                     onClick={handleCTA}
-                    className="text-xl px-12 py-8 h-auto bg-primary hover:bg-primary/90 shadow-lg hover:shadow-xl transition-all duration-300"
+                    className="w-full sm:w-auto whitespace-normal text-base sm:text-xl px-5 sm:px-12 py-5 sm:py-8 h-auto bg-primary hover:bg-primary/90 shadow-lg hover:shadow-xl transition-all duration-300"
                   >
                     QUERO COMEÇAR AGORA
                     <ArrowRight className="ml-2 h-6 w-6" />
