@@ -1,35 +1,9 @@
-import { NavLink, useNavigate } from 'react-router-dom';
-import { 
-  LayoutDashboard, 
-  Receipt, 
-  Tags, 
-  LogOut, 
-  Users, 
-  Shield,
-  Wallet,
-  X,
-  FileText,
-  Target,
-  CreditCard
-} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { LogOut, Wallet, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { cn } from '@/lib/utils';
+import { SidebarNavigation } from './SidebarNavigation';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-
-const userLinks = [
-  { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  { to: '/lancamentos', icon: Receipt, label: 'Lançamentos' },
-  { to: '/categorias', icon: Tags, label: 'Categorias' },
-  { to: '/orcamento', icon: Target, label: 'Orçamento' },
-  { to: '/cartoes', icon: CreditCard, label: 'Cartões' },
-  { to: '/relatorios', icon: FileText, label: 'Relatórios' },
-];
-
-const adminLinks = [
-  { to: '/admin', icon: Shield, label: 'Painel Admin' },
-  { to: '/admin/usuarios', icon: Users, label: 'Usuários' },
-];
 
 interface MobileSidebarProps {
   open: boolean;
@@ -78,46 +52,7 @@ export function MobileSidebar({ open, onOpenChange }: MobileSidebarProps) {
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 space-y-1 overflow-y-auto p-4">
-            <div className="space-y-1">
-              {userLinks.map((link) => (
-                <NavLink
-                  key={link.to}
-                  to={link.to}
-                  onClick={handleNavClick}
-                  className={({ isActive }) =>
-                    cn('sidebar-link', isActive && 'sidebar-link-active')
-                  }
-                >
-                  <link.icon className="h-5 w-5" />
-                  <span>{link.label}</span>
-                </NavLink>
-              ))}
-            </div>
-
-            {isAdmin && (
-              <div className="mt-6 pt-6 border-t border-sidebar-border">
-                <p className="mb-2 px-4 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/50">
-                  Administração
-                </p>
-                <div className="space-y-1">
-                  {adminLinks.map((link) => (
-                    <NavLink
-                      key={link.to}
-                      to={link.to}
-                      onClick={handleNavClick}
-                      className={({ isActive }) =>
-                        cn('sidebar-link', isActive && 'sidebar-link-active')
-                      }
-                    >
-                      <link.icon className="h-5 w-5" />
-                      <span>{link.label}</span>
-                    </NavLink>
-                  ))}
-                </div>
-              </div>
-            )}
-          </nav>
+          <SidebarNavigation isAdmin={isAdmin} onNavigate={handleNavClick} />
 
           {/* User Info & Logout */}
           <div className="border-t border-sidebar-border p-4">
