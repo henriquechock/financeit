@@ -1,0 +1,4 @@
+# Nunca versionar backups nem arquivos de carga (dados pessoais)
+*.backup
+carga_dados.sql
+esperado.sql
