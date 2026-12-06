@@ -16,6 +16,13 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Sincronizar lockfile para homologação
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Guardar lockfile sincronizado para revisão
+        uses: actions/upload-artifact@v4
+        with:
+          name: financeit-package-lock
+          path: package-lock.json
       - run: npm ci
       - name: Testes financeiros
         run: |
